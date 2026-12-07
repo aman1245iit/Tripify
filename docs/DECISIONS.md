@@ -1,0 +1,15 @@
+# Tripify — Approved Decisions Log
+
+Decisions the user approved after the documentation baseline. Each closes an OPEN QUESTION or PROPOSAL in the docs. Newer entries win over older docs text.
+
+| Date | Area | Decision | Closes |
+|---|---|---|---|
+| 2026-12-07 | Tooling | npm; Next.js (App Router, latest stable at scaffold: 16.5); TypeScript strict; Tailwind CSS with in-house components (no UI kit); ESLint; Prettier; Vitest. | ARCHITECTURE §5, CODE_STYLE §12, TESTING §2 |
+| 2026-12-07 | Repo | Git initialised; `.env*` ignored except `.env.example`. | — |
+| 2026-12-07 | Rounding | Equal-split remainder: one minor unit each to participants in stable order (sorted by user ID) until the remainder is used up. | DATABASE §8 |
+| 2026-12-07 | Eligibility | Membership boundary: join time inclusive, leave time exclusive (`join <= t < leave`). | DATABASE §4, TESTING §5 |
+| 2026-12-07 | Time zones | Eligibility compares UTC timestamps. | DATABASE §4, TESTING §5 |
+| 2026-12-07 | Auth | Supabase Auth for Google and email/password login. | PRD §5, ARCHITECTURE §13, SECURITY §2 |
+| 2026-12-07 | Environments | Development uses a hosted Supabase dev project (keys only in `.env.local`, never committed). Migrations are applied only after user approval. | ARCHITECTURE §11 |
+| 2026-12-07 | FX rounding | Convert the expense total once to base currency at the locked rate, rounding half-up to the base currency's minor unit; then split the base-currency total. | DATABASE §9 |
+| 2026-12-07 | Settlement | Suggested transfers: largest debtor pays largest creditor, ties by user ID (greedy; at most n-1 transfers). | PRD §10 "minimize where possible" |

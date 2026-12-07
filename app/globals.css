@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* Dark mode is user-selected (light is default), so it keys off data-theme, not prefers-color-scheme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Tokens from docs/DESIGN_SYSTEM.md §3. */
+:root {
+  --primary: #172b4d;
+  --primary-hover: #243f68;
+  --accent: #16a394;
+  --background: #f7f8fa;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --border: #e6e9ef;
+  --text: #182230;
+  --text-secondary: #667085;
+  --success: #15976b;
+  --warning: #d99527;
+  --danger: #d94a4a;
+  --info: #3978c6;
+}
+
+[data-theme="dark"] {
+  --background: #101820;
+  --surface: #192530;
+  --surface-elevated: #202d38;
+  --border: #344451;
+  --text: #f3f6f8;
+  --text-secondary: #b0bec8;
+  --accent: #20b8a5;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-secondary: var(--text-secondary);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
