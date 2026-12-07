@@ -35,3 +35,7 @@ Decisions the user approved after the documentation baseline. Each closes an OPE
 | 2026-12-07 | Who records | The payer, the receiver or an active Admin may record a payment; active members only. | PRD §10 |
 | 2026-12-07 | Undo payment | The recorder or an active Admin may mark a recorded payment undone; it stays visible. Disputes remain OPEN. | DATABASE §12 |
 | 2026-12-07 | Settlement table | Only recorded payments are stored (`settlement_transfers`); suggestions are always computed fresh, so no `settlements` table. | DATABASE §12 |
+| 2026-12-07 | Route edits | Any active member may add, edit, remove and reorder stops and set transport; changes apply immediately (no approval). Former members view only. | PRD §7, UX §7, API §6 |
+| 2026-12-07 | Map (interim) | Phase 7 builds the itinerary list view only (stops entered as place names). Map view and place search come with the provider phase; no map dependency yet. | PRD §7, DESIGN §9 |
+| 2026-12-07 | Itinerary conflicts | Each itinerary change carries the trip's route version; a stale version is rejected (409) so nothing is silently overwritten. | TESTING §7, DATABASE §6 |
+| 2026-12-07 | New legs | Legs whose two stops stay adjacent keep their transport mode; new legs have no mode until someone chooses one. | DATABASE §6 |

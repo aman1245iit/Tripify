@@ -42,7 +42,7 @@ const DB_ERRORS: Record<string, [number, string]> = {
   ],
   version_conflict: [
     409,
-    "This expense was changed by someone else. Reload the page to see the latest version.",
+    "Someone else changed this in the meantime. Reload the page to see the latest version.",
   ],
   expense_cancelled: [409, "This expense is cancelled. Restore it first."],
   invalid_status: [
@@ -67,6 +67,11 @@ const DB_ERRORS: Record<string, [number, string]> = {
   not_recorder_or_admin: [
     403,
     "Only the person who recorded this payment or a trip Admin can undo it.",
+  ],
+  too_many_stops: [422, "A trip can have at most 100 stops."],
+  invalid_position: [
+    409,
+    "The itinerary changed. Reload the page and try again.",
   ],
   base_currency_locked: [
     409,

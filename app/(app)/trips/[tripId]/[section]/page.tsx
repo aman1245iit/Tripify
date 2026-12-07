@@ -1,14 +1,9 @@
-import { ChartPie, Route } from "lucide-react";
+import { ChartPie } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
 
-// shortcut: placeholders until each feature's phase (itinerary 7, analytics 8).
+// shortcut: placeholders until each feature's phase (analytics 8).
 const SECTIONS = {
-  itinerary: {
-    icon: Route,
-    title: "Itinerary is coming soon",
-    text: "Plan stops, routes and travel modes here.",
-  },
   analytics: {
     icon: ChartPie,
     title: "Analytics are coming soon",
