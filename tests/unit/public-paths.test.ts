@@ -7,6 +7,7 @@ describe("isPublic", () => {
       "/welcome",
       "/login",
       "/signup",
+      "/robots.txt",
       "/auth/callback",
       "/api/v1/fx",
     ])

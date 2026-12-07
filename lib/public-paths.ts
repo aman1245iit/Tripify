@@ -4,6 +4,7 @@ export function isPublic(path: string) {
     path === "/welcome" ||
     path === "/login" ||
     path === "/signup" ||
+    path === "/robots.txt" ||
     path.startsWith("/auth/") ||
     path.startsWith("/api/")
   );
