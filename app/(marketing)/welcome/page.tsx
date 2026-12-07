@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { ArrowRight, Compass } from "lucide-react";
 import { GlobeSection } from "@/components/experience/globe-section";
 import { DESTINATIONS, HERO } from "@/lib/destinations";
@@ -100,33 +101,41 @@ export default function WelcomePage() {
         </p>
         <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {DESTINATIONS.map((d) => (
-            <li
-              key={d.slug}
-              className="group overflow-hidden rounded-xl border border-ivory/10 bg-white/[0.03]"
-            >
-              <div className="relative aspect-[4/3] overflow-hidden">
-                <Image
-                  src={d.image}
-                  alt={d.imageAlt}
-                  fill
-                  placeholder="blur"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="space-y-1 p-5">
-                <h3 className="text-lg font-semibold">
-                  {d.name}
-                  <span className="font-normal text-ivory/70">
-                    {" "}
-                    · {d.country}
-                  </span>
-                </h3>
-                <p className="text-sm text-ivory/80">{d.hook}</p>
-                <p className="pt-1 text-xs text-ivory/70">
-                  Best time: {d.bestSeason}
-                </p>
-              </div>
+            <li key={d.slug}>
+              <Link
+                href={`/discover/${d.slug}`}
+                className={`group block overflow-hidden rounded-xl border border-ivory/10 bg-white/[0.03] transition-colors hover:border-ivory/25 ${focus}`}
+              >
+                <div className="relative aspect-[4/3] overflow-hidden">
+                  <ViewTransition
+                    name={`destination-${d.slug}`}
+                    share="morph"
+                    default="none"
+                  >
+                    <Image
+                      src={d.image}
+                      alt={d.imageAlt}
+                      fill
+                      placeholder="blur"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </ViewTransition>
+                </div>
+                <div className="space-y-1 p-5">
+                  <h3 className="text-lg font-semibold">
+                    {d.name}
+                    <span className="font-normal text-ivory/70">
+                      {" "}
+                      · {d.country}
+                    </span>
+                  </h3>
+                  <p className="text-sm text-ivory/80">{d.hook}</p>
+                  <p className="pt-1 text-xs text-ivory/70">
+                    Best time: {d.bestSeason}
+                  </p>
+                </div>
+              </Link>
             </li>
           ))}
         </ul>

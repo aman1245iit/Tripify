@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { Compass } from "lucide-react";
 import { TripList } from "@/components/trips/trip-list";
+import { focusRing } from "@/components/ui/styles";
 import { getProfile } from "@/server/profile";
 import Loading from "./loading";
 
@@ -26,6 +29,13 @@ export default function DashboardPage() {
           <TripList />
         </Suspense>
       </section>
+      <Link
+        href="/discover"
+        className={`inline-flex items-center gap-2 rounded-md text-sm font-semibold text-primary hover:underline dark:text-text ${focusRing}`}
+      >
+        <Compass aria-hidden className="size-4 text-accent" />
+        Looking for ideas? Discover destinations
+      </Link>
     </div>
   );
 }

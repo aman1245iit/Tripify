@@ -35,7 +35,10 @@ export async function proxy(request: NextRequest) {
     login.search = "";
     // Come back here after login (e.g. an invite link). Validated again where it is used.
     if (request.nextUrl.pathname !== "/") {
-      login.searchParams.set("next", request.nextUrl.pathname);
+      login.searchParams.set(
+        "next",
+        request.nextUrl.pathname + request.nextUrl.search,
+      );
     }
     const redirect = NextResponse.redirect(login);
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));

@@ -22,7 +22,8 @@ export function TripForm({
   currencyLocked = false,
 }: {
   tripId?: string;
-  initial?: TripInput;
+  /** Edit: the saved trip. Create: optional suggestions, e.g. from "Plan a trip here". */
+  initial?: Partial<TripInput>;
   currencies: CurrencyOption[];
   /** The trip has expenses, so the base currency can't change (docs/DECISIONS.md). */
   currencyLocked?: boolean;

@@ -66,3 +66,17 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Destination photo morph (Discover ↔ detail), docs/proposals §4C. */
+::view-transition-group(.morph) {
+  animation-duration: 400ms;
+}
+
+/* The global reduced-motion rule does not reach view-transition pseudo-elements. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
