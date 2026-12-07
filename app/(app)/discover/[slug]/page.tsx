@@ -54,7 +54,8 @@ async function Destination({
 }: Pick<PageProps<"/discover/[slug]">, "params">) {
   const d = find((await params).slug);
   if (!d) notFound();
-  const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+  const token =
+    process.env.NEXT_PUBLIC_MAPBOX_TOKEN || process.env.MAPBOX_TOKEN;
 
   return (
     <>

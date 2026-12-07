@@ -21,7 +21,8 @@ export default async function ItineraryPage({
   const access = await getTripAccess(tripId);
   if (!access) notFound();
   const { trip, canChange: canEdit, isActiveMember } = access;
-  const mapToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+  const mapToken =
+    process.env.NEXT_PUBLIC_MAPBOX_TOKEN || process.env.MAPBOX_TOKEN;
   const ideas = isActiveMember && aiEnabled();
   const { version, stops, legAfter } = await getItinerary(trip.id);
   const suggestions = ideas && (
