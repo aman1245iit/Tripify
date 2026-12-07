@@ -22,7 +22,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         className="pointer-events-none fixed inset-0 -z-10 print:hidden"
       >
         <ThemeBackdrop />
-        <div className="absolute inset-0 bg-background/90 dark:bg-background/85" />
+        <div className="absolute inset-0 bg-background/80 dark:bg-background/82" />
       </div>
       <a
         href="#main"

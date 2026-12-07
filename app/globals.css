@@ -16,11 +16,14 @@
      change per theme, so money colours mean the same everywhere. Secondary text is darker than
      DESIGN §3's #667085 so it keeps 4.5:1 over the scrimmed photo (DESIGN §3 implementation note). */
   --background: color-mix(in srgb, #f7f8fa 94%, var(--world-tint, #f7f8fa));
-  --surface: color-mix(in srgb, #ffffff 97%, var(--world-tint, #ffffff));
-  --surface-elevated: var(--surface);
+  /* Surfaces are 80% opaque so the theme photo shows through cards (DECISIONS "Glass surfaces");
+     dialogs and tooltips use the opaque elevated surface. */
+  --surface-solid: color-mix(in srgb, #ffffff 97%, var(--world-tint, #ffffff));
+  --surface: color-mix(in srgb, var(--surface-solid) 80%, transparent);
+  --surface-elevated: var(--surface-solid);
   --border: color-mix(in srgb, #e6e9ef 88%, var(--world-tint, #e6e9ef));
   --text: #182230;
-  --text-secondary: #555e6e;
+  --text-secondary: #454d5c;
   --success: #15976b;
   --warning: #d99527;
   --danger: #d94a4a;
@@ -30,7 +33,11 @@
 [data-theme="dark"],
 [data-theme="auto"]:is([data-period="sunset"], [data-period="night"]) {
   --background: color-mix(in srgb, #101820 88%, var(--world-tint, #101820));
-  --surface: color-mix(in srgb, #192530 92%, var(--world-tint, #192530));
+  --surface: color-mix(
+    in srgb,
+    color-mix(in srgb, #192530 92%, var(--world-tint, #192530)) 80%,
+    transparent
+  );
   --surface-elevated: color-mix(
     in srgb,
     #202d38 92%,
@@ -94,6 +101,16 @@ body {
   transition:
     background-color 0.8s ease,
     color 0.8s ease;
+}
+
+/* Frosted glass: every translucent surface blurs the theme photo behind it (DECISIONS "Glass surfaces"). */
+.bg-surface {
+  backdrop-filter: blur(12px);
+}
+
+/* Unlayered, so it beats the bg-surface utility: a modal must not show the page through it. */
+dialog {
+  background-color: var(--surface-elevated);
 }
 
 h1,
