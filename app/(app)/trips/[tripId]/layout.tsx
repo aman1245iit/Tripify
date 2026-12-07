@@ -1,6 +1,7 @@
 import { CalendarDays, MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LiveTrip } from "@/components/live/live-trip";
 import { TripNav } from "@/components/trips/trip-nav";
 import { formatDay } from "@/lib/dates";
 import { getTripAccess } from "@/server/trips";
@@ -39,6 +40,7 @@ async function TripHeader({ params }: { params: Promise<{ tripId: string }> }) {
               Closed
             </span>
           )}
+          <LiveTrip tripId={trip.id} />
           {!isActiveMember && (
             <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-text-secondary">
               You left this trip

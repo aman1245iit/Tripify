@@ -1,9 +1,10 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ActiveMarker } from "./active-marker";
 import { NAV_ITEMS } from "./nav-items";
 
 /** Mobile bottom navigation (below md). */
-export function BottomNav() {
+export function BottomNav({ badge }: { badge?: ReactNode }) {
   return (
     <nav
       aria-label="Main"
@@ -26,6 +27,9 @@ export function BottomNav() {
                 aria-hidden="true"
               />
               {label}
+              {href === "/notifications" && (
+                <span className="absolute top-1.5 left-1/2 ml-2">{badge}</span>
+              )}
             </Link>
           </li>
         ))}

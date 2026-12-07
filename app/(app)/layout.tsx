@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 import { BottomNav } from "@/components/app-shell/bottom-nav";
 import { Sidebar } from "@/components/app-shell/sidebar";
+import {
+  NotificationsListener,
+  UnreadBadge,
+} from "@/components/notifications/unread-badge";
 import { ThemeSync } from "@/components/theme-sync";
 import { getProfile } from "@/server/profile";
 
@@ -14,18 +18,29 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       >
         Skip to content
       </a>
-      <Sidebar />
+      <Sidebar badge={<Badge />} />
       <main
         id="main"
         className="min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 md:px-10 md:pb-10"
       >
         <div className="mx-auto max-w-5xl">{children}</div>
       </main>
-      <BottomNav />
+      <BottomNav badge={<Badge />} />
+      <Suspense fallback={null}>
+        <NotificationsListener />
+      </Suspense>
       <Suspense fallback={null}>
         <SavedTheme />
       </Suspense>
     </div>
+  );
+}
+
+function Badge() {
+  return (
+    <Suspense fallback={null}>
+      <UnreadBadge />
+    </Suspense>
   );
 }
 

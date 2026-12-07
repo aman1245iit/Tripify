@@ -43,3 +43,7 @@ Decisions the user approved after the documentation baseline. Each closes an OPE
 | 2026-12-07 | Reopen | An active Admin may reopen a closed trip; close and reopen are recorded (who, when). | UX §13 |
 | 2026-12-07 | Export | Any current or former member can download a CSV of expenses and open a print-friendly report (browser "Save as PDF"). Generated on demand; nothing stored. No PDF library. | API §10 |
 | 2026-12-07 | Analytics | Analytics tab available during and after the trip to all members: total, per person (paid vs share), by category, by day. Simple HTML/CSS bars with a text table; fixed colour per category; no chart library. | API §10, DESIGN §10 |
+| 2026-12-07 | Notification channels | In-app only (Notifications page + unread badge). No email, push or SMS yet; add behind an adapter later. | PRD §11, UX §15 |
+| 2026-12-07 | Notification events | Notify others (never the actor) when: an expense they are in (or paid) is added, changed, cancelled or restored; a payment to/from them is recorded or undone; someone joins or leaves; the trip is closed or reopened. Itinerary edits update live but do not notify. | UX §15 |
+| 2026-12-07 | Notification preferences | None yet: everyone gets the fixed set; mark one or all as read. Revisit with email/push. | UX §15 |
+| 2026-12-07 | Live updates | Open trip pages re-fetch from the server when that trip changes (Supabase Realtime signal carrying only the trip id and time). Typed form input is kept; stale saves are refused by version checks. A Live/Reconnecting status is shown. | UX §16, ARCH §3 |

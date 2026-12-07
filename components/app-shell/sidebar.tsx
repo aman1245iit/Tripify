@@ -2,6 +2,7 @@
 
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { setPref } from "@/lib/html-prefs";
 import { usePref } from "@/lib/use-pref";
 import { ActiveMarker } from "./active-marker";
@@ -11,7 +12,7 @@ const focus =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** Desktop sidebar (md and up). Collapsed state comes from <html data-sidebar> via CSS. */
-export function Sidebar() {
+export function Sidebar({ badge }: { badge?: ReactNode }) {
   const collapsed = usePref("sidebar") === "collapsed";
 
   return (
@@ -43,6 +44,11 @@ export function Sidebar() {
                     aria-hidden="true"
                   />
                   <span className="collapsed:sr-only">{label}</span>
+                  {href === "/notifications" && (
+                    <span className="ml-auto collapsed:absolute collapsed:top-0.5 collapsed:right-1">
+                      {badge}
+                    </span>
+                  )}
                 </Link>
               </li>
             );
