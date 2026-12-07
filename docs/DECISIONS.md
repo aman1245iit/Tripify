@@ -31,3 +31,7 @@ Decisions the user approved after the documentation baseline. Each closes an OPE
 | 2026-12-07 | Exact split + FX | Exact shares are entered in the original currency. The converted base total is shared out in proportion to them; leftover minor units go to the largest fractional parts, ties by user ID (equal split gives the same result as before). | DATABASE §8–9 |
 | 2026-12-07 | Payer eligibility | The payer must have been a member at the expense time; an active Admin may override, recorded like participant overrides. | UX §9 |
 | 2026-12-07 | Allocation table | One `expense_allocations` table holds participants and their shares (original and base currency) plus an Admin-override flag, instead of separate participants/allocations tables. | DATABASE §7 |
+| 2026-12-07 | Recorded payments | A recorded payment (user-reported, not bank-verified) changes balances: net = paid − share + sent − received. Any positive amount (partial allowed); suggestions recalculate from what is still open. | PRD §10, UX §12 |
+| 2026-12-07 | Who records | The payer, the receiver or an active Admin may record a payment; active members only. | PRD §10 |
+| 2026-12-07 | Undo payment | The recorder or an active Admin may mark a recorded payment undone; it stays visible. Disputes remain OPEN. | DATABASE §12 |
+| 2026-12-07 | Settlement table | Only recorded payments are stored (`settlement_transfers`); suggestions are always computed fresh, so no `settlements` table. | DATABASE §12 |

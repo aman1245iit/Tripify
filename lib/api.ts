@@ -45,7 +45,10 @@ const DB_ERRORS: Record<string, [number, string]> = {
     "This expense was changed by someone else. Reload the page to see the latest version.",
   ],
   expense_cancelled: [409, "This expense is cancelled. Restore it first."],
-  invalid_status: [409, "That isn't possible for this expense right now."],
+  invalid_status: [
+    409,
+    "That isn't possible right now. Reload the page and try again.",
+  ],
   allocation_mismatch: [422, "The shares must add up exactly to the total."],
   invalid_amount: [422, "The amounts don't match the currency and rate."],
   fx_rate_required: [422, "Enter the exchange rate for this currency."],
@@ -56,6 +59,14 @@ const DB_ERRORS: Record<string, [number, string]> = {
   unknown_participant: [
     422,
     "Only people who have been on this trip can be included.",
+  ],
+  not_party_or_admin: [
+    403,
+    "Only the person paying, the person receiving or a trip Admin can record this.",
+  ],
+  not_recorder_or_admin: [
+    403,
+    "Only the person who recorded this payment or a trip Admin can undo it.",
   ],
   base_currency_locked: [
     409,

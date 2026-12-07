@@ -198,9 +198,9 @@ describe("balances", () => {
       }),
     ]);
     expect(b).toEqual([
-      { userId: "a", paid: 900, consumed: 300, net: 600 },
-      { userId: "b", paid: 0, consumed: 300, net: -300 },
-      { userId: "c", paid: 0, consumed: 300, net: -300 },
+      { userId: "a", paid: 900, consumed: 300, sent: 0, received: 0, net: 600 },
+      { userId: "b", paid: 0, consumed: 300, sent: 0, received: 0, net: -300 },
+      { userId: "c", paid: 0, consumed: 300, sent: 0, received: 0, net: -300 },
     ]);
   });
 
@@ -216,6 +216,8 @@ describe("balances", () => {
       userId: "a",
       paid: 600,
       consumed: 0,
+      sent: 0,
+      received: 0,
       net: 600,
     });
   });
@@ -284,6 +286,8 @@ describe("settlement", () => {
       userId,
       paid: 0,
       consumed: 0,
+      sent: 0,
+      received: 0,
       net,
     }));
 
@@ -417,5 +421,60 @@ describe("proportional split (exact split in a foreign currency)", () => {
         { userId: "a", amount: 1 },
       ]),
     ).toThrow();
+  });
+});
+
+describe("recorded payments", () => {
+  const dinner: LedgerExpense = {
+    id: "dinner",
+    status: "actual",
+    amount: 900,
+    payerId: "a",
+    allocations: splitEqual(900, ["a", "b", "c"]),
+  };
+
+  it("a payment settles what it covers", () => {
+    const b = computeBalances([dinner], [{ from: "b", to: "a", amount: 300 }]);
+    expect(b.map((x) => [x.userId, x.net])).toEqual([
+      ["a", 300],
+      ["b", 0],
+      ["c", -300],
+    ]);
+    expect(suggestTransfers(b)).toEqual([{ from: "c", to: "a", amount: 300 }]);
+  });
+
+  it("partial and over-payments keep totals at zero", () => {
+    const b = computeBalances(
+      [dinner],
+      [
+        { from: "b", to: "a", amount: 100 },
+        { from: "c", to: "a", amount: 500 }, // paid too much: a now owes c
+      ],
+    );
+    expect(b.reduce((s, x) => s + x.net, 0)).toBe(0);
+    expect(b.find((x) => x.userId === "c")?.net).toBe(200);
+    expect(suggestTransfers(b)).toEqual([{ from: "b", to: "c", amount: 200 }]);
+  });
+
+  it("everyone settled -> no suggestions", () => {
+    const b = computeBalances(
+      [dinner],
+      [
+        { from: "b", to: "a", amount: 300 },
+        { from: "c", to: "a", amount: 300 },
+      ],
+    );
+    expect(b.every((x) => x.net === 0)).toBe(true);
+    expect(suggestTransfers(b)).toEqual([]);
+  });
+
+  it("rejects invalid payments", () => {
+    for (const p of [
+      { from: "a", to: "a", amount: 1 },
+      { from: "a", to: "b", amount: 0 },
+      { from: "a", to: "b", amount: 1.5 },
+    ]) {
+      expect(() => computeBalances([], [p])).toThrow(RangeError);
+    }
   });
 });
