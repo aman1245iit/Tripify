@@ -18,3 +18,9 @@ Decisions the user approved after the documentation baseline. Each closes an OPE
 | 2026-12-07 | Colour use | Teal `#16A394` only for icons, highlights, borders, focus rings and large text (contrast ~3.1:1 on white). Small text and primary buttons use navy `#172B4D`. | DESIGN_SYSTEM §3 implementation note |
 | 2026-12-07 | Dev auth | Dev project has **Confirm email OFF** (Supabase's built-in mailer is unreliable). Must be ON with custom SMTP before production. Email verification policy remains OPEN. | UX_FLOWS §3 (dev only) |
 | 2026-12-07 | Validation | zod (v4) for runtime validation of all untrusted input (API bodies, params). | ARCHITECTURE §5 form/validation library |
+| 2026-12-07 | Trip edits | Only an active Admin edits trip details (name, places, dates, base currency). | API §4 "permitted trip metadata" |
+| 2026-12-07 | Base currency | Admin may change base currency until the trip's first expense exists; locked after (enforced from Phase 5). | PRD §9 |
+| 2026-12-07 | Invitations | One active reusable link/code per trip; no expiry; no approval; Admin can revoke and create a new one. | PRD §6, UX §5, DATABASE §5 |
+| 2026-12-07 | Invite preview | A non-member opening an invite sees only trip name and dates, plus "Join trip". | UX §5 |
+| 2026-12-07 | Last Admin | The last active Admin cannot leave (or be edited out); ownership transfer stays OPEN. | PRD §6 |
+| 2026-12-07 | Leave time | Members leave "now" only; only an Admin edits past join/leave times, and each edit is audited. | UX §6 |
