@@ -1,43 +1,92 @@
 "use client";
 
 import "mapbox-gl/dist/mapbox-gl.css";
-import type { Map as MapboxMap } from "mapbox-gl/esm";
-import Image from "next/image";
+import type { LngLat, Map as MapboxMap, Marker } from "mapbox-gl/esm";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
-import type { Destination } from "@/lib/destinations";
-import { cycle, planHref } from "@/lib/globe";
+import { ArrowRight, X } from "lucide-react";
+import {
+  formatLatLng,
+  placeFromGeocode,
+  planHref,
+  type Place,
+} from "@/lib/globe";
 
 const focus =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow";
 const iconButton = `grid size-9 place-items-center rounded-md text-ivory/85 hover:bg-ivory/10 hover:text-ivory ${focus}`;
 
+type Picked = {
+  lng: number;
+  lat: number;
+  status: "loading" | "found" | "none" | "error";
+  place?: Place;
+};
+
 /**
- * Mapbox globe with the curated destinations (DECISIONS "Globe engine"). Loaded lazily by
- * GlobeSection. Mapbox's own flyTo honours prefers-reduced-motion; the idle spin is skipped there.
+ * Mapbox globe where any point can be picked (DECISIONS "Globe engine", "Pick any place").
+ * A click, or Enter on the focused map, looks up the place there with Mapbox temporary
+ * reverse geocoding; the answer is shown, never stored. Mapbox's own flyTo honours
+ * prefers-reduced-motion; the idle spin is skipped there.
  */
 export default function DestinationGlobe({
   token,
-  destinations,
   onFail,
 }: {
   token: string;
-  destinations: Destination[];
   onFail: (failed: true) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapboxMap | null>(null);
-  const markers = useRef<HTMLButtonElement[]>([]);
+  const pin = useRef<Marker | null>(null);
+  const lookup = useRef<AbortController | null>(null);
   // Once the visitor touches the globe or picks a place, the idle spin stops for good.
   const interacted = useRef(false);
-  // An object, so picking the already-selected place again still flies back to it.
-  const [selected, setSelected] = useState<{ i: number } | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     let map: MapboxMap | undefined;
     let io: IntersectionObserver | undefined;
+
+    const pick = async (at: LngLat) => {
+      const m = mapRef.current;
+      if (!m || !pin.current) return;
+      interacted.current = true;
+      const { lng, lat } = at.wrap();
+      pin.current.setLngLat([lng, lat]).addTo(m);
+      const wide = m.getContainer().clientWidth >= 768;
+      m.flyTo({
+        center: [lng, lat],
+        zoom: Math.max(m.getZoom(), 3),
+        duration: 1800,
+        // Leave room for the card: right on desktop, bottom on phones.
+        padding: wide
+          ? { top: 0, bottom: 0, left: 0, right: 360 }
+          : { top: 0, bottom: 240, left: 0, right: 0 },
+      });
+
+      lookup.current?.abort();
+      const ac = new AbortController();
+      lookup.current = ac;
+      setPicked({ lng, lat, status: "loading" });
+      try {
+        const r = await fetch(
+          `https://api.mapbox.com/search/geocode/v6/reverse?longitude=${lng}&latitude=${lat}&types=place,region,country&language=en&access_token=${token}`,
+          { signal: ac.signal },
+        );
+        if (!r.ok) throw new Error("geocode");
+        const place = placeFromGeocode(await r.json());
+        if (ac.signal.aborted) return;
+        setPicked(
+          place
+            ? { lng, lat, status: "found", place }
+            : { lng, lat, status: "none" },
+        );
+      } catch {
+        if (!ac.signal.aborted) setPicked({ lng, lat, status: "error" });
+      }
+    };
 
     (async () => {
       try {
@@ -54,14 +103,13 @@ export default function DestinationGlobe({
           center: [40, 20],
           zoom: box.current.clientWidth < 640 ? 0.4 : 1.3,
           minZoom: 0.3,
-          maxZoom: 6,
+          maxZoom: 8,
           // Page scroll keeps working; ctrl/two-finger gestures move the globe.
           cooperativeGestures: true,
-          // Arrow keys belong to the destination markers instead.
-          keyboard: false,
         });
         map = m;
         mapRef.current = m;
+        pin.current = new Marker({ color: "#20B8A5" });
 
         // Not m.loaded(): that is false whenever any tile is still loading, long after start-up.
         let ready = false;
@@ -80,36 +128,18 @@ export default function DestinationGlobe({
           }),
         );
 
-        destinations.forEach((d, i) => {
-          // 24px target (WCAG 2.2 target size); the visible dot is the inner span, because Mapbox
-          // positions the button itself with a transform.
-          const el = document.createElement("button");
-          el.type = "button";
-          el.setAttribute("aria-label", `${d.name}, ${d.country}`);
-          el.setAttribute("aria-pressed", "false");
-          el.className = `group grid size-6 cursor-pointer place-items-center rounded-full ${focus}`;
-          const dot = document.createElement("span");
-          dot.className =
-            "size-3 rounded-full border-2 border-ivory bg-glow shadow-[0_0_0_5px_rgba(32,184,165,0.3)] transition-transform group-hover:scale-125 group-aria-pressed:scale-150";
-          el.append(dot);
-          el.addEventListener("click", () => setSelected({ i }));
-          el.addEventListener("keydown", (e) => {
-            const delta =
-              e.key === "ArrowRight" || e.key === "ArrowDown"
-                ? 1
-                : e.key === "ArrowLeft" || e.key === "ArrowUp"
-                  ? -1
-                  : 0;
-            if (!delta) return;
-            e.preventDefault();
-            const next = cycle(i, delta, destinations.length);
-            setSelected({ i: next });
-            markers.current[next]?.focus();
-          });
-          markers.current[i] = el;
-          new Marker({ element: el }).setLngLat([d.lng, d.lat]).addTo(m);
-          // Mapbox stamps role="img" on marker elements, which would hide that this is a button.
-          el.removeAttribute("role");
+        m.on("click", (e) => pick(e.lngLat));
+        // Arrow keys pan (Mapbox's keyboard handler); Enter picks the place in the centre.
+        const canvas = m.getCanvas();
+        canvas.setAttribute(
+          "aria-label",
+          "Globe. Arrow keys move it, plus and minus zoom, Enter picks the place in the centre.",
+        );
+        canvas.addEventListener("keydown", (e) => {
+          interacted.current = true;
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          pick(m.getCenter());
         });
 
         // Slow idle spin while on screen; paused when scrolled away.
@@ -144,46 +174,40 @@ export default function DestinationGlobe({
 
     return () => {
       cancelled = true;
+      lookup.current?.abort();
       io?.disconnect();
       map?.remove();
       mapRef.current = null;
-      markers.current = [];
+      pin.current = null;
     };
-  }, [token, destinations, onFail]);
+  }, [token, onFail]);
 
-  // Fly to the chosen place, leaving room for the card (right on desktop, bottom on phones).
-  useEffect(() => {
-    markers.current.forEach((el, i) =>
-      el.setAttribute("aria-pressed", String(i === selected?.i)),
-    );
-    const m = mapRef.current;
-    if (selected === null || !m) return;
-    interacted.current = true;
-    const d = destinations[selected.i];
-    const wide = m.getContainer().clientWidth >= 768;
-    m.flyTo({
-      center: [d.lng, d.lat],
-      zoom: 3,
-      duration: 2200,
-      padding: wide
-        ? { top: 0, bottom: 0, left: 0, right: 360 }
-        : { top: 0, bottom: 240, left: 0, right: 0 },
-    });
-  }, [selected, destinations]);
-
-  const d = selected && destinations[selected.i];
-  const step = (delta: number) =>
-    setSelected((s) => ({ i: cycle(s?.i ?? 0, delta, destinations.length) }));
   const close = () => {
-    if (!selected) return;
-    setSelected(null);
+    if (!picked) return;
+    lookup.current?.abort();
+    setPicked(null);
+    pin.current?.remove();
+    const m = mapRef.current;
     // flyTo's padding stays on the camera; clear it so the globe re-centres.
-    mapRef.current?.easeTo({
+    m?.easeTo({
       padding: { top: 0, bottom: 0, left: 0, right: 0 },
       duration: 600,
     });
-    markers.current[selected.i]?.focus();
+    m?.getCanvas().focus();
   };
+
+  const title =
+    picked?.status === "found" && picked.place
+      ? picked.place.name
+      : picked?.status === "loading"
+        ? "Finding this place…"
+        : "Somewhere new";
+  const note =
+    picked?.status === "none"
+      ? "No town or country here. Try a spot on land."
+      : picked?.status === "error"
+        ? "Couldn't look up this place. Try again."
+        : null;
 
   return (
     <div
@@ -195,77 +219,52 @@ export default function DestinationGlobe({
       <div
         ref={box}
         className="h-full w-full"
-        aria-label="Interactive globe of destinations"
+        aria-label="Interactive globe: pick any place"
         role="region"
       />
       <p aria-live="polite" className="sr-only">
-        {d ? `${d.name}, ${d.country} selected.` : ""}
+        {picked?.status === "found" && picked.place
+          ? `${[picked.place.name, picked.place.country].filter(Boolean).join(", ")} selected.`
+          : (note ?? "")}
       </p>
 
-      {d && (
+      {picked && (
         <div
           role="group"
-          aria-label={`${d.name} details`}
-          className="absolute inset-x-3 bottom-10 flex overflow-hidden rounded-xl border border-ivory/15 bg-night/85 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-1/2 md:right-6 md:bottom-auto md:block md:w-80 md:-translate-y-1/2"
+          aria-label="Picked place"
+          aria-busy={picked.status === "loading"}
+          className="absolute inset-x-3 bottom-10 overflow-hidden rounded-xl border border-ivory/15 bg-night/85 p-4 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-1/2 md:right-6 md:bottom-auto md:w-80 md:-translate-y-1/2"
         >
-          <div className="relative min-h-28 w-24 shrink-0 md:aspect-[16/10] md:w-full">
-            <Image
-              src={d.image}
-              alt={d.imageAlt}
-              fill
-              placeholder="blur"
-              sizes="(max-width: 768px) 96px, 320px"
-              className="object-cover"
-            />
-          </div>
-          <div className="min-w-0 flex-1 p-4">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="text-lg leading-tight font-semibold">
-                {d.name}
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-lg leading-tight font-semibold">
+              {title}
+              {picked.status === "found" && picked.place?.country && (
                 <span className="block text-sm font-normal text-ivory/70">
-                  {d.country}
+                  {picked.place.country}
                 </span>
-              </h3>
-              <button
-                type="button"
-                onClick={close}
-                aria-label="Close"
-                className={`-mt-1 -mr-2 ${iconButton}`}
-              >
-                <X aria-hidden className="size-4" />
-              </button>
-            </div>
-            <p className="mt-2 hidden text-sm text-ivory/80 sm:block">
-              {d.hook}
-            </p>
-            <p className="mt-1 text-xs text-ivory/70">
-              Best time: {d.bestSeason}
-            </p>
-            <div className="mt-3 flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => step(-1)}
-                aria-label="Previous destination"
-                className={iconButton}
-              >
-                <ChevronLeft aria-hidden className="size-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => step(1)}
-                aria-label="Next destination"
-                className={iconButton}
-              >
-                <ChevronRight aria-hidden className="size-4" />
-              </button>
-              <Link
-                href={planHref(d)}
-                className={`ml-auto inline-flex items-center gap-1.5 rounded-md whitespace-nowrap bg-ivory px-3 py-2 text-sm font-semibold text-night hover:bg-white ${focus}`}
-              >
-                Plan a trip here <ArrowRight aria-hidden className="size-4" />
-              </Link>
-            </div>
+              )}
+            </h3>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close"
+              className={`-mt-1 -mr-2 ${iconButton}`}
+            >
+              <X aria-hidden className="size-4" />
+            </button>
           </div>
+          {note && <p className="mt-2 text-sm text-ivory/80">{note}</p>}
+          <p className="mt-1 text-xs text-ivory/70">
+            {formatLatLng(picked.lat, picked.lng)}
+          </p>
+          {picked.status === "found" && picked.place && (
+            <Link
+              href={planHref(picked.place)}
+              className={`mt-3 inline-flex items-center gap-1.5 rounded-md bg-ivory px-3 py-2 text-sm font-semibold whitespace-nowrap text-night hover:bg-white ${focus}`}
+            >
+              Plan a trip here <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          )}
         </div>
       )}
     </div>

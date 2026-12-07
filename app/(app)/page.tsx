@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Compass } from "lucide-react";
+import { GlobeSection } from "@/components/experience/globe-section";
 import { ThemeBackdrop } from "@/components/theme-backdrop";
 import { TripList } from "@/components/trips/trip-list";
 import { focusRing } from "@/components/ui/styles";
@@ -32,6 +33,11 @@ export default function DashboardPage() {
           <TripList />
         </Suspense>
       </section>
+      <GlobeSection
+        token={process.env.NEXT_PUBLIC_MAPBOX_TOKEN || process.env.MAPBOX_TOKEN}
+        listHref="/discover"
+        className="overflow-hidden rounded-2xl pt-8"
+      />
       <Link
         href="/discover"
         className={`inline-flex items-center gap-2 rounded-md text-sm font-semibold text-primary hover:underline dark:text-text ${focusRing}`}

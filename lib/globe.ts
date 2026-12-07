@@ -6,14 +6,35 @@ export function canShowGlobe(env: {
   return !!env.token && env.webgl;
 }
 
-/** Index `delta` steps from `i` in a list of `n`, wrapping around both ends. */
-export function cycle(i: number, delta: number, n: number) {
-  return (((i + delta) % n) + n) % n;
-}
-
 /** "Plan a trip here": the create-trip form receives the place as a suggestion. */
 export function planHref(d: { name: string; country: string }) {
-  return `/trips/new?destination=${encodeURIComponent(`${d.name}, ${d.country}`)}`;
+  return `/trips/new?destination=${encodeURIComponent([d.name, d.country].filter(Boolean).join(", "))}`;
+}
+
+export type Place = { name: string; country: string };
+
+/**
+ * The most specific place in a Mapbox v6 reverse-geocoding answer (asked for place, region,
+ * country), or null for open water. A country carries no separate country name.
+ */
+export function placeFromGeocode(answer: unknown): Place | null {
+  const p = (
+    answer as {
+      features?: {
+        properties?: {
+          name?: string;
+          feature_type?: string;
+          context?: { country?: { name?: string } };
+        };
+      }[];
+    } | null
+  )?.features?.[0]?.properties;
+  if (!p?.name) return null;
+  return {
+    name: p.name,
+    country:
+      p.feature_type === "country" ? "" : (p.context?.country?.name ?? ""),
+  };
 }
 
 /** Create-trip suggestions from `?destination=` (untrusted: trimmed and capped; the form re-validates). */

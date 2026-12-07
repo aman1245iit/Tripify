@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import type { Destination } from "@/lib/destinations";
 import { canShowGlobe } from "@/lib/globe";
 
 const DestinationGlobe = dynamic(() => import("./destination-globe"), {
@@ -39,10 +38,14 @@ function hasWebGL() {
  */
 export function GlobeSection({
   token,
-  destinations,
+  listHref,
+  className = "",
 }: {
   token: string | undefined;
-  destinations: Destination[];
+  /** Where the destination list lives: the skip link and the fallback lead there. */
+  listHref: string;
+  /** Outer spacing and border, which differ between the landing page and the dashboard. */
+  className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"waiting" | "load" | "fallback">(
@@ -69,9 +72,9 @@ export function GlobeSection({
   return (
     <section
       aria-labelledby="globe-title"
-      className="relative border-t border-ivory/10"
+      className={`relative bg-night text-ivory ${className}`}
     >
-      <div className="mx-auto max-w-6xl px-6 pt-20">
+      <div className="mx-auto max-w-6xl px-6">
         <h2
           id="globe-title"
           className="text-3xl font-bold tracking-tight sm:text-4xl"
@@ -79,11 +82,11 @@ export function GlobeSection({
           Explore the world
         </h2>
         <p className="mt-3 max-w-xl text-ivory/75">
-          Spin the globe and pick a place. Use the arrow keys to move between
-          destinations.
+          Spin the globe and click anywhere to plan a trip there. On a keyboard,
+          the arrow keys move it and Enter picks the place in the centre.
         </p>
         <a
-          href="#destinations"
+          href={listHref}
           className="sr-only rounded focus:not-sr-only focus:mt-3 focus:inline-block focus:px-2 focus:py-1 focus:outline-2 focus:outline-glow"
         >
           Skip the globe and go to the destination list
@@ -95,11 +98,7 @@ export function GlobeSection({
       >
         {status === "waiting" && <GlobePlaceholder />}
         {status === "load" && !failed && (
-          <DestinationGlobe
-            token={token!}
-            destinations={destinations}
-            onFail={setFailed}
-          />
+          <DestinationGlobe token={token!} onFail={setFailed} />
         )}
         {(status === "fallback" || failed) && (
           <div className="relative h-full">
@@ -107,7 +106,7 @@ export function GlobeSection({
             <p className="absolute inset-x-6 top-1/2 mx-auto max-w-sm -translate-y-1/2 rounded-lg bg-night/80 p-4 text-center text-sm text-ivory/85">
               The interactive globe isn&apos;t available on this device.{" "}
               <a
-                href="#destinations"
+                href={listHref}
                 className="font-semibold text-ivory underline focus-visible:outline-2 focus-visible:outline-glow"
               >
                 Browse the destinations

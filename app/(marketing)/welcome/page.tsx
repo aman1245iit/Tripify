@@ -76,7 +76,8 @@ export default function WelcomePage() {
 
       <GlobeSection
         token={process.env.NEXT_PUBLIC_MAPBOX_TOKEN || process.env.MAPBOX_TOKEN}
-        destinations={DESTINATIONS}
+        listHref="#destinations"
+        className="border-t border-ivory/10 pt-20"
       />
 
       <section

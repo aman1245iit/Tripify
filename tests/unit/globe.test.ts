@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canShowGlobe,
-  cycle,
+  placeFromGeocode,
   formatLatLng,
   greatCircle,
   planHref,
@@ -18,20 +18,42 @@ describe("canShowGlobe", () => {
   });
 });
 
-describe("cycle", () => {
-  it("wraps both ways", () => {
-    expect(cycle(0, 1, 3)).toBe(1);
-    expect(cycle(2, 1, 3)).toBe(0);
-    expect(cycle(0, -1, 3)).toBe(2);
-    expect(cycle(1, -4, 3)).toBe(0);
-  });
-});
-
 describe("planHref", () => {
   it("encodes the place for the create-trip form", () => {
     expect(planHref({ name: "Cape Town", country: "South Africa" })).toBe(
       "/trips/new?destination=Cape%20Town%2C%20South%20Africa",
     );
+  });
+  it("leaves out an empty country", () => {
+    expect(planHref({ name: "India", country: "" })).toBe(
+      "/trips/new?destination=India",
+    );
+  });
+});
+
+describe("placeFromGeocode", () => {
+  const feature = (feature_type: string, name: string, country: string) => ({
+    properties: { feature_type, name, context: { country: { name: country } } },
+  });
+  it("takes the most specific place", () => {
+    expect(
+      placeFromGeocode({
+        features: [
+          feature("place", "Jaipur", "India"),
+          feature("region", "Rajasthan", "India"),
+        ],
+      }),
+    ).toEqual({ name: "Jaipur", country: "India" });
+  });
+  it("does not repeat a country's name", () => {
+    expect(
+      placeFromGeocode({ features: [feature("country", "India", "India")] }),
+    ).toEqual({ name: "India", country: "" });
+  });
+  it("finds nothing on open water or a bad answer", () => {
+    expect(placeFromGeocode({ features: [] })).toBeNull();
+    expect(placeFromGeocode({ message: "Not Authorized" })).toBeNull();
+    expect(placeFromGeocode(null)).toBeNull();
   });
 });
 
