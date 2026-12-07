@@ -19,6 +19,8 @@ export type TripAccess = {
   userId: string;
   isAdmin: boolean;
   isActiveMember: boolean;
+  /** Active member of an open trip: may change expenses, itinerary and members. */
+  canChange: boolean;
 };
 
 const TRIP_COLUMNS =
@@ -70,6 +72,7 @@ export const getTripAccess = cache(
       userId,
       isAdmin: mine?.role === "admin",
       isActiveMember: !!mine,
+      canChange: !!mine && trip.status === "active",
     };
   },
 );

@@ -10,7 +10,7 @@ export default async function TripOverviewPage({
   const { tripId } = await params;
   const access = await getTripAccess(tripId);
   if (!access) notFound();
-  const { trip, isAdmin, isActiveMember } = access;
+  const { trip, isAdmin, isActiveMember, canChange } = access;
   const periods = await listMemberPeriods(trip.id);
   const activeCount = periods.filter((p) => p.left_at === null).length;
 
@@ -40,7 +40,7 @@ export default async function TripOverviewPage({
           ))}
         </dl>
       </section>
-      {isAdmin && (
+      {isAdmin && canChange && (
         <section className={card} aria-labelledby="invite">
           <h2 id="invite" className="text-lg font-semibold text-text">
             Invite people

@@ -26,7 +26,7 @@ const TABS = [
 export function TripNav({ tripId }: { tripId: string }) {
   const base = `/trips/${tripId}`;
   return (
-    <nav aria-label="Trip">
+    <nav aria-label="Trip" className="print:hidden">
       <ul className="grid grid-cols-4 gap-1 border-b border-border pb-2 sm:flex sm:flex-wrap">
         {TABS.map(({ path, label, icon: Icon }) => (
           <li key={label}>

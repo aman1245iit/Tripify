@@ -12,13 +12,14 @@ export default async function NewExpensePage({
   const { tripId } = await params;
   const access = await getTripAccess(tripId);
   if (!access) notFound();
-  const { trip, userId, isAdmin, isActiveMember } = access;
+  const { trip, userId, isAdmin, isActiveMember, canChange } = access;
 
-  if (!isActiveMember) {
+  if (!canChange) {
     return (
       <p className={`${card} text-sm text-text-secondary`}>
-        You left this trip, so you can&apos;t add expenses. Rejoin with an
-        invite link to add more.
+        {isActiveMember
+          ? "This trip is closed, so expenses can't be added."
+          : "You left this trip, so you can't add expenses. Rejoin with an invite link to add more."}
       </p>
     );
   }

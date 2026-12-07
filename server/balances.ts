@@ -1,9 +1,11 @@
 import { io } from "next/cache";
+import { cache } from "react";
 import {
-  computeBalances,
-  type Balance,
-  type LedgerExpense,
-} from "@/lib/finance/balances";
+  tripAnalytics,
+  type AnalyticsExpense,
+  type TripAnalytics,
+} from "@/lib/finance/analytics";
+import { computeBalances, type Balance } from "@/lib/finance/balances";
 import { suggestTransfers, type Transfer } from "@/lib/finance/settle";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,15 +27,15 @@ export type TripBalances = {
   plannedCount: number;
 };
 
-/** Balances and suggestions for a trip, from paid expenses and recorded payments (base currency). */
-export async function getTripBalances(tripId: string): Promise<TripBalances> {
+/** All expenses (base currency) and recorded payments of a trip; read once per request. */
+const loadLedger = cache(async (tripId: string) => {
   await io();
   const supabase = await createClient();
   const [e, t] = await Promise.all([
     supabase
       .from("expenses")
       .select(
-        "id, status, cancelled_at, payer_id, base_amount, expense_allocations(user_id, base_amount)",
+        "id, status, cancelled_at, payer_id, base_amount, category, occurred_at, expense_allocations(user_id, base_amount)",
       )
       .eq("trip_id", tripId),
     supabase
@@ -52,22 +54,36 @@ export async function getTripBalances(tripId: string): Promise<TripBalances> {
     cancelled_at: string | null;
     payer_id: string;
     base_amount: number;
+    category: string;
+    occurred_at: string;
     expense_allocations: { user_id: string; base_amount: number }[];
   };
   const rows = e.data as Row[];
-  const ledger: LedgerExpense[] = rows.map((r) => ({
+  const expenses: AnalyticsExpense[] = rows.map((r) => ({
     id: r.id,
     status: r.cancelled_at ? "cancelled" : r.status,
     amount: r.base_amount,
     payerId: r.payer_id,
+    category: r.category,
+    occurredAt: r.occurred_at,
     allocations: r.expense_allocations.map((a) => ({
       userId: a.user_id,
       amount: a.base_amount,
     })),
   }));
-  const transfers = t.data as RecordedTransfer[];
+  return {
+    expenses,
+    transfers: t.data as RecordedTransfer[],
+    plannedCount: rows.filter((r) => r.status === "planned" && !r.cancelled_at)
+      .length,
+  };
+});
+
+/** Balances and suggestions, from paid expenses and recorded payments (base currency). */
+export async function getTripBalances(tripId: string): Promise<TripBalances> {
+  const { expenses, transfers, plannedCount } = await loadLedger(tripId);
   const balances = computeBalances(
-    ledger,
+    expenses,
     transfers
       .filter((x) => !x.undone_at)
       .map((x) => ({ from: x.from_user, to: x.to_user, amount: x.amount })),
@@ -76,7 +92,11 @@ export async function getTripBalances(tripId: string): Promise<TripBalances> {
     balances,
     suggestions: suggestTransfers(balances),
     transfers,
-    plannedCount: rows.filter((r) => r.status === "planned" && !r.cancelled_at)
-      .length,
+    plannedCount,
   };
+}
+
+/** Totals, categories, days and paid-vs-share for the analytics tab and the report. */
+export async function getTripAnalytics(tripId: string): Promise<TripAnalytics> {
+  return tripAnalytics((await loadLedger(tripId)).expenses);
 }

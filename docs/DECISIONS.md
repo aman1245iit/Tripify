@@ -39,3 +39,7 @@ Decisions the user approved after the documentation baseline. Each closes an OPE
 | 2026-12-07 | Map (interim) | Phase 7 builds the itinerary list view only (stops entered as place names). Map view and place search come with the provider phase; no map dependency yet. | PRD §7, DESIGN §9 |
 | 2026-12-07 | Itinerary conflicts | Each itinerary change carries the trip's route version; a stale version is rejected (409) so nothing is silently overwritten. | TESTING §7, DATABASE §6 |
 | 2026-12-07 | New legs | Legs whose two stops stay adjacent keep their transport mode; new legs have no mode until someone chooses one. | DATABASE §6 |
+| 2026-12-07 | Closure lock | Closing (active Admin only) locks expenses, membership changes, itinerary and trip details. Recording/undoing payments stays possible. Enforced by database triggers. | PRD §10, UX §13 |
+| 2026-12-07 | Reopen | An active Admin may reopen a closed trip; close and reopen are recorded (who, when). | UX §13 |
+| 2026-12-07 | Export | Any current or former member can download a CSV of expenses and open a print-friendly report (browser "Save as PDF"). Generated on demand; nothing stored. No PDF library. | API §10 |
+| 2026-12-07 | Analytics | Analytics tab available during and after the trip to all members: total, per person (paid vs share), by category, by day. Simple HTML/CSS bars with a text table; fixed colour per category; no chart library. | API §10, DESIGN §10 |

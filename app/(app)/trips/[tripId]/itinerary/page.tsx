@@ -17,7 +17,7 @@ export default async function ItineraryPage({
   const { tripId } = await params;
   const access = await getTripAccess(tripId);
   if (!access) notFound();
-  const { trip, isActiveMember: canEdit } = access;
+  const { trip, canChange: canEdit } = access;
   const { version, stops, legAfter } = await getItinerary(trip.id);
 
   const addAt = (

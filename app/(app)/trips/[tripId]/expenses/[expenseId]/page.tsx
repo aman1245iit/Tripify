@@ -27,13 +27,13 @@ export default async function ExpensePage({
     getExpense(expenseId),
   ]);
   if (!access || !e || e.trip_id !== access.trip.id) notFound();
-  const { trip, userId, isAdmin, isActiveMember } = access;
+  const { trip, userId, isAdmin, canChange } = access;
   const { nameOf } = memberDirectory(await listMemberPeriods(trip.id));
 
   const base = trip.base_currency;
   const foreign = e.currency !== base;
   const cancelled = !!e.cancelled_at;
-  const canEdit = isActiveMember && (isAdmin || e.payer_id === userId);
+  const canEdit = canChange && (isAdmin || e.payer_id === userId);
   const edit = `/trips/${trip.id}/expenses/${e.id}/edit`;
 
   const rows: [string, React.ReactNode][] = [

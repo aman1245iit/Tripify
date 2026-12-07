@@ -17,15 +17,17 @@ export default async function EditExpensePage({
     getExpense(expenseId),
   ]);
   if (!access || !expense || expense.trip_id !== access.trip.id) notFound();
-  const { trip, userId, isAdmin, isActiveMember } = access;
+  const { trip, userId, isAdmin, canChange } = access;
 
-  const canEdit = isActiveMember && (isAdmin || expense.payer_id === userId);
+  const canEdit = canChange && (isAdmin || expense.payer_id === userId);
   if (!canEdit || expense.cancelled_at) {
     return (
       <p className={`${card} text-sm text-text-secondary`}>
         {expense.cancelled_at
           ? "This expense is cancelled. Restore it before editing."
-          : "Only the person who paid or a trip Admin can edit this expense."}
+          : trip.status === "closed"
+            ? "This trip is closed, so expenses can't be edited."
+            : "Only the person who paid or a trip Admin can edit this expense."}
       </p>
     );
   }

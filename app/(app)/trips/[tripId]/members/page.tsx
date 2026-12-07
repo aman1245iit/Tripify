@@ -13,11 +13,12 @@ export default async function MembersPage({
   const { tripId } = await params;
   const access = await getTripAccess(tripId);
   if (!access) notFound();
-  const { trip, userId, isAdmin, isActiveMember } = access;
+  const { trip, userId, isAdmin, canChange } = access;
+  const canManage = isAdmin && canChange;
   const periods = await listMemberPeriods(trip.id);
 
   let inviteCode: string | null = null;
-  if (isAdmin) {
+  if (canManage) {
     // RLS lets only active Admins read invitations.
     const supabase = await createClient();
     const { data } = await supabase
@@ -31,7 +32,7 @@ export default async function MembersPage({
 
   return (
     <div className="space-y-6">
-      {isAdmin && (
+      {canManage && (
         <section className={card} aria-labelledby="invite-heading">
           <h2 id="invite-heading" className="text-lg font-semibold text-text">
             Invite people
@@ -84,7 +85,7 @@ export default async function MembersPage({
                   )}
                 </p>
               </div>
-              {isAdmin && (
+              {canManage && (
                 <EditTimesDialog
                   membershipId={p.id}
                   name={p.display_name}
@@ -97,7 +98,7 @@ export default async function MembersPage({
         </ul>
       </section>
 
-      {isActiveMember && (
+      {canChange && (
         <section className={card} aria-labelledby="leave-heading">
           <h2 id="leave-heading" className="text-lg font-semibold text-text">
             Leave this trip

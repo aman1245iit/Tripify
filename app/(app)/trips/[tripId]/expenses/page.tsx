@@ -17,7 +17,7 @@ export default async function ExpensesPage({
   const { tripId } = await params;
   const access = await getTripAccess(tripId);
   if (!access) notFound();
-  const { trip, isActiveMember } = access;
+  const { trip, canChange } = access;
   const [expenses, periods] = await Promise.all([
     listExpenses(trip.id),
     listMemberPeriods(trip.id),
@@ -27,7 +27,7 @@ export default async function ExpensesPage({
     .filter((e) => e.status === "actual" && !e.cancelled_at)
     .reduce((s, e) => s + e.base_amount, 0);
 
-  const add = isActiveMember && (
+  const add = canChange && (
     <Link href={`/trips/${trip.id}/expenses/new`} className={buttonPrimary}>
       <Plus className="size-4" aria-hidden="true" /> Add expense
     </Link>
