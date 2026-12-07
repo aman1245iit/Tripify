@@ -9,7 +9,7 @@ import {
   errorText,
 } from "@/components/ui/styles";
 import { apiCall } from "@/lib/api-client";
-import { addDraftStops, DRAFT_EVENT } from "@/lib/draft-stops";
+import { addDraftStops, publishDraft } from "@/lib/draft-stops";
 import type { DraftStop, Suggestion } from "@/lib/validation/suggestions";
 
 /**
@@ -36,11 +36,8 @@ export function TripSuggestions({
 
   // Show the unsaved draft on the route map as a dashed line (proposal §4E step 4).
   useEffect(() => {
-    const send = (names: string[]) => {
-      window.dispatchEvent(new CustomEvent(DRAFT_EVENT, { detail: names }));
-    };
-    send(draft.map((d) => d.name));
-    return () => send([]);
+    publishDraft(draft.map((d) => d.name));
+    return () => publishDraft([]);
   }, [draft]);
 
   async function ask() {
@@ -61,6 +58,7 @@ export function TripSuggestions({
   async function add() {
     setAdding(true);
     setError(null);
+    setDone(null);
     const names = draft.filter((_, i) => chosen.has(i)).map((d) => d.name);
     const r = await addDraftStops(names, version, (change) =>
       apiCall<{ version: number }>(

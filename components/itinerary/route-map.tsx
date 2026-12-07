@@ -11,7 +11,7 @@ import { Globe, Map as MapIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { focusRing } from "@/components/ui/styles";
 import { formatDay, toLocalInput } from "@/lib/dates";
-import { DRAFT_EVENT } from "@/lib/draft-stops";
+import { DRAFT_EVENT, latestDraft } from "@/lib/draft-stops";
 import { greatCircle, stopsByDay } from "@/lib/globe";
 import type { TravelMode } from "@/lib/validation/itinerary";
 
@@ -95,7 +95,8 @@ export function RouteMap({
   const [days, setDays] = useState<{ day: string; stops: number[] }[]>([]);
   const [day, setDay] = useState<string | null>(null);
   const lastStop = useRef<[number, number] | null>(null);
-  const [draft, setDraft] = useState<string[]>([]);
+  // Starts from a draft sent before this map mounted (e.g. after a trip's first stops).
+  const [draft, setDraft] = useState<string[]>(latestDraft);
   const key = JSON.stringify(
     stops.map((s) => [s.name, s.modeToNext, s.arrival_at, s.departure_at]),
   );
@@ -171,11 +172,14 @@ export function RouteMap({
         map = m;
         mapRef.current = m;
         for (const p of points) {
+          // Mapbox writes the marker element's own opacity on every render, so the day dimming
+          // goes on an inner element.
           const el = document.createElement("div");
-          el.className =
+          const dot = el.appendChild(document.createElement("div"));
+          dot.className =
             "flex size-7 items-center justify-center rounded-full border-2 border-white bg-[#172b4d] text-xs font-semibold text-white shadow transition-opacity";
-          el.textContent = String(p.n);
-          markers.current[p.n - 1] = el;
+          dot.textContent = String(p.n);
+          markers.current[p.n - 1] = dot;
           new Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(m);
         }
         const feature = (l: Leg) => ({
