@@ -1,29 +1,39 @@
 import { z } from "zod";
 
+/** Keeps the valid items (at most `max`) and drops bad ones, so one malformed item does not empty the list. */
+const validItems = <T extends z.ZodType>(item: T, max: number) =>
+  z
+    .array(z.unknown())
+    .catch([])
+    .transform((xs) =>
+      xs
+        .flatMap((x) => {
+          const r = item.safeParse(x);
+          return r.success ? [r.data as z.output<T>] : [];
+        })
+        .slice(0, max),
+    );
+
 // Advisory travel ideas (UX_FLOWS §14). Untrusted model output: validated, shown as plain text, never stored.
 export const suggestionsSchema = z.object({
-  suggestions: z
-    .array(
-      z.object({
-        title: z.string().trim().min(1).max(100),
-        detail: z.string().trim().min(1).max(400),
-        near: z.string().trim().max(120).optional().catch(undefined),
-      }),
-    )
-    .max(6)
-    .catch([]),
+  suggestions: validItems(
+    z.object({
+      title: z.string().trim().min(1).max(100),
+      detail: z.string().trim().min(1).max(400),
+      near: z.string().trim().max(120).optional().catch(undefined),
+    }),
+    6,
+  ),
   // AI route draft (DECISIONS "AI route drafts"): a preview only, saved stop by stop when the user
   // picks "Add selected stops". `estimate` is free text, never a money record.
-  draft: z
-    .array(
-      z.object({
-        name: z.string().trim().min(1).max(120),
-        why: z.string().trim().max(200).optional().catch(undefined),
-        estimate: z.string().trim().max(80).optional().catch(undefined),
-      }),
-    )
-    .max(6)
-    .catch([]),
+  draft: validItems(
+    z.object({
+      name: z.string().trim().min(1).max(120),
+      why: z.string().trim().max(200).optional().catch(undefined),
+      estimate: z.string().trim().max(80).optional().catch(undefined),
+    }),
+    6,
+  ),
 });
 export type DraftStop = z.infer<typeof suggestionsSchema>["draft"][number];
 export type Suggestion = z.infer<

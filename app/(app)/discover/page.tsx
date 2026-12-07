@@ -22,6 +22,7 @@ export default function DiscoverPage() {
           <li key={d.slug}>
             <Link
               href={`/discover/${d.slug}`}
+              prefetch={true}
               className={`group block overflow-hidden rounded-xl border border-border bg-surface transition-shadow hover:shadow-md ${focusRing}`}
             >
               <div className="relative aspect-[4/3] overflow-hidden">

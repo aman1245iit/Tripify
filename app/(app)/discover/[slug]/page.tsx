@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ViewTransition } from "react";
+import { Suspense, ViewTransition } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { buttonPrimary, focusRing } from "@/components/ui/styles";
 import { DESTINATIONS } from "@/lib/destinations";
@@ -21,13 +21,11 @@ export async function generateMetadata({
   return { title: d ? `${d.name} · Discover · Tripify` : "Discover · Tripify" };
 }
 
-export default async function DestinationPage({
+// The slug is URL data: reading it inside <Suspense> keeps the shell instant on navigation, and
+// Discover's prefetch={true} links load the content before the click.
+export default function DestinationPage({
   params,
 }: PageProps<"/discover/[slug]">) {
-  const d = find((await params).slug);
-  if (!d) notFound();
-  const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
-
   return (
     <div className="space-y-6">
       <Link
@@ -36,7 +34,30 @@ export default async function DestinationPage({
       >
         <ArrowLeft aria-hidden className="size-4" /> All destinations
       </Link>
+      <Suspense
+        fallback={
+          <div role="status" aria-label="Loading" className="space-y-6">
+            <div className="aspect-[16/9] animate-pulse rounded-xl bg-border sm:aspect-[21/9]" />
+            <div className="h-8 w-48 animate-pulse rounded-md bg-border" />
+            <span className="sr-only">Loading…</span>
+          </div>
+        }
+      >
+        <Destination params={params} />
+      </Suspense>
+    </div>
+  );
+}
 
+async function Destination({
+  params,
+}: Pick<PageProps<"/discover/[slug]">, "params">) {
+  const d = find((await params).slug);
+  if (!d) notFound();
+  const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+
+  return (
+    <>
       <div className="relative aspect-[16/9] overflow-hidden rounded-xl sm:aspect-[21/9]">
         <ViewTransition
           name={`destination-${d.slug}`}
@@ -110,6 +131,6 @@ export default async function DestinationPage({
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

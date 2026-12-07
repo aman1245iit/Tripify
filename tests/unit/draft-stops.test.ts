@@ -56,8 +56,16 @@ describe("draft in AI output (untrusted)", () => {
     expect(suggestionsSchema.parse({ draft: [{ name: "" }] }).draft).toEqual(
       [],
     );
+    expect(suggestionsSchema.parse({ draft: "nope" }).draft).toEqual([]);
+  });
+
+  it("drops only the bad items and keeps at most 6", () => {
+    expect(
+      suggestionsSchema.parse({ draft: [{ name: "" }, { name: "Pushkar" }] })
+        .draft,
+    ).toEqual([{ name: "Pushkar" }]);
     expect(
       suggestionsSchema.parse({ draft: Array(7).fill({ name: "X" }) }).draft,
-    ).toEqual([]);
+    ).toHaveLength(6);
   });
 });
