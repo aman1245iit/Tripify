@@ -24,6 +24,11 @@ export default async function ItineraryPage({
   const mapToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const ideas = isActiveMember && aiEnabled();
   const { version, stops, legAfter } = await getItinerary(trip.id);
+  const suggestions = ideas && (
+    <div className={card}>
+      <TripSuggestions tripId={trip.id} version={version} canEdit={canEdit} />
+    </div>
+  );
 
   const addAt = (
     position: number | null,
@@ -45,17 +50,20 @@ export default async function ItineraryPage({
 
   if (stops.length === 0) {
     return (
-      <EmptyState icon={Route} title="No stops yet">
-        <p>
-          Plan the route from {trip.origin} to {trip.destination}, with any
-          stops in between.
-        </p>
-        {canEdit && (
-          <div className="mt-4 flex justify-center">
-            {addAt(null, "Add first stop")}
-          </div>
-        )}
-      </EmptyState>
+      <div className="space-y-4">
+        <EmptyState icon={Route} title="No stops yet">
+          <p>
+            Plan the route from {trip.origin} to {trip.destination}, with any
+            stops in between.
+          </p>
+          {canEdit && (
+            <div className="mt-4 flex justify-center">
+              {addAt(null, "Add first stop")}
+            </div>
+          )}
+        </EmptyState>
+        {suggestions}
+      </div>
     );
   }
 
@@ -80,6 +88,8 @@ export default async function ItineraryPage({
             id: s.id,
             name: s.name,
             modeToNext: legAfter[s.id]?.mode ?? null,
+            arrival_at: s.arrival_at,
+            departure_at: s.departure_at,
           }))}
         />
       )}
@@ -183,11 +193,7 @@ export default async function ItineraryPage({
         })}
       </ol>
 
-      {ideas && (
-        <div className={card}>
-          <TripSuggestions tripId={trip.id} />
-        </div>
-      )}
+      {suggestions}
     </section>
   );
 }

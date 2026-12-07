@@ -9,7 +9,7 @@ import { AiError, aiEnabled, generateJson } from "@/server/gemini";
 import { getItinerary } from "@/server/itinerary";
 import { getTripAccess } from "@/server/trips";
 
-/** On-demand travel ideas for the trip. Advisory only: nothing is saved or changed. */
+/** On-demand travel ideas and a draft of extra stops. Advisory only: nothing is saved or changed. */
 export async function POST(
   _request: Request,
   ctx: RouteContext<"/api/v1/trips/[tripId]/suggestions">,
@@ -55,7 +55,8 @@ export async function POST(
   const prompt = `Trip from ${trip.origin} to ${trip.destination}, ${trip.start_date} to ${trip.end_date}.
 Planned stops:
 ${route || "(none yet)"}
-Suggest up to 5 practical ideas: worthwhile stops or sights along this route, timing or transport tips, and anything that looks rushed. Be specific to these places.`;
+Suggest up to 5 practical ideas: worthwhile stops or sights along this route, timing or transport tips, and anything that looks rushed. Be specific to these places.
+Also draft up to 5 new stops that fit this route, in travel order, not already planned. Cost hints are rough and optional.`;
 
   try {
     const raw = await generateJson({
@@ -64,7 +65,10 @@ Suggest up to 5 practical ideas: worthwhile stops or sights along this route, ti
       input: [{ type: "text", text: prompt }],
       schema: SUGGESTIONS_JSON_SCHEMA,
     });
-    return Response.json(suggestionsSchema.parse(raw ?? {}));
+    const out = suggestionsSchema.parse(raw ?? {});
+    const planned = new Set(stops.map((s) => s.name.trim().toLowerCase()));
+    out.draft = out.draft.filter((d) => !planned.has(d.name.toLowerCase()));
+    return Response.json(out);
   } catch (e) {
     if (e instanceof AiError)
       return apiError(e.kind === "busy" ? 429 : 502, "ai_" + e.kind, e.message);

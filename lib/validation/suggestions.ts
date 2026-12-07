@@ -12,7 +12,20 @@ export const suggestionsSchema = z.object({
     )
     .max(6)
     .catch([]),
+  // AI route draft (DECISIONS "AI route drafts"): a preview only, saved stop by stop when the user
+  // picks "Add selected stops". `estimate` is free text, never a money record.
+  draft: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(120),
+        why: z.string().trim().max(200).optional().catch(undefined),
+        estimate: z.string().trim().max(80).optional().catch(undefined),
+      }),
+    )
+    .max(6)
+    .catch([]),
 });
+export type DraftStop = z.infer<typeof suggestionsSchema>["draft"][number];
 export type Suggestion = z.infer<
   typeof suggestionsSchema
 >["suggestions"][number];
@@ -41,6 +54,26 @@ export const SUGGESTIONS_JSON_SCHEMA = {
         required: ["title", "detail"],
       },
     },
+    draft: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description:
+              "Place name specific enough to find on a map, e.g. 'Pushkar, Rajasthan'",
+          },
+          why: { type: "string", description: "One short sentence" },
+          estimate: {
+            type: "string",
+            description:
+              "Optional rough cost hint, e.g. 'Stay about 2,000-3,000 INR a night'",
+          },
+        },
+        required: ["name"],
+      },
+    },
   },
-  required: ["suggestions"],
+  required: ["suggestions", "draft"],
 };
