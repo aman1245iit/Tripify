@@ -13,3 +13,5 @@ Decisions the user approved after the documentation baseline. Each closes an OPE
 | 2026-12-07 | Environments | Development uses a hosted Supabase dev project (keys only in `.env.local`, never committed). Migrations are applied only after user approval. | ARCHITECTURE §11 |
 | 2026-12-07 | FX rounding | Convert the expense total once to base currency at the locked rate, rounding half-up to the base currency's minor unit; then split the base-currency total. | DATABASE §9 |
 | 2026-12-07 | Settlement | Suggested transfers: largest debtor pays largest creditor, ties by user ID (greedy; at most n-1 transfers). | PRD §10 "minimize where possible" |
+| 2026-12-07 | Access | Former members (any past membership period) can read the trip, its members and membership history; writes need an active membership. | — (needed for balances owed after leaving) |
+| 2026-12-07 | Invitations | Only an active Trip Admin can see invitation codes. | UX_FLOWS §5 |
