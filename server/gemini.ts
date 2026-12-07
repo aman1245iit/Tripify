@@ -1,3 +1,5 @@
+import "server-only";
+
 // Gemini adapter (docs/DECISIONS.md "AI and OCR provider"): Interactions API, key server-side only,
 // requests not stored by Google (store: false). Callers send no names or emails.
 const URL_ = "https://generativelanguage.googleapis.com/v1beta/interactions";
