@@ -6,7 +6,10 @@ import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { AuthError } from "@supabase/supabase-js";
 import { safeNext } from "@/lib/safe-next";
-import { createClient } from "@/lib/supabase/client";
+
+// Loaded on submit, so prefetching /login from /welcome does not download Supabase (~69 KB).
+const supabaseAuth = async () =>
+  (await import("@/lib/supabase/client")).createClient().auth;
 
 type Mode = "login" | "signup";
 
@@ -56,7 +59,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setPending(true);
     setError(null);
     try {
-      const auth = createClient().auth;
+      const auth = await supabaseAuth();
       const { data, error } =
         mode === "login"
           ? await auth.signInWithPassword({ email, password })
@@ -80,7 +83,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setPending(true);
     setError(null);
     try {
-      const { error } = await createClient().auth.signInWithOAuth({
+      const { error } = await (await supabaseAuth()).signInWithOAuth({
         provider: "google",
         options: { redirectTo: callback() },
       });
@@ -152,7 +155,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               type={showPassword ? "text" : "password"}
               autoComplete={isLogin ? "current-password" : "new-password"}
               required
-              minLength={isLogin ? undefined : 8}
+              minLength={isLogin ? undefined : 10}
               maxLength={72}
               aria-describedby={error ? "auth-error" : undefined}
               className={`${input} pr-11`}
