@@ -8,15 +8,16 @@ const supabaseSrc = supabase
   ? `${supabase.origin} ${supabase.protocol === "https:" ? "wss:" : "ws:"}//${supabase.host}`
   : "";
 
-// shortcut: full CSP is Report-Only (inline prefs script, Mapbox, Supabase); enforce once reports are clean.
-const reportOnlyCsp = [
+// shortcut: 'unsafe-inline' scripts (Next.js inline scripts + prefs script); move to nonces if pages go fully dynamic.
+const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' blob: data: https://api.mapbox.com ${supabase?.origin ?? ""}`,
   "font-src 'self'",
-  `connect-src 'self' ${supabaseSrc} https://api.mapbox.com https://events.mapbox.com`,
+  `connect-src 'self' ${supabaseSrc} https://api.mapbox.com https://*.tiles.mapbox.com https://events.mapbox.com`,
   "worker-src 'self' blob:",
+  "child-src blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -24,8 +25,7 @@ const reportOnlyCsp = [
 ].join("; ");
 
 const securityHeaders = [
-  // Enforced now: these cannot break the app.
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "Content-Security-Policy", value: csp },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -33,7 +33,6 @@ const securityHeaders = [
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains",
   },
-  { key: "Content-Security-Policy-Report-Only", value: reportOnlyCsp },
 ];
 
 const nextConfig: NextConfig = {
