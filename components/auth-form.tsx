@@ -63,6 +63,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (error) return setError(message(mode, error));
       if (!data.session) return setCheckEmail(true);
       // Full page load so no page cached while signed out is reused.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload drops pages cached while signed out
       window.location.assign("/");
     } catch (err) {
       setError(message(mode, err));

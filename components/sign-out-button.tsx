@@ -13,6 +13,7 @@ export function SignOutButton() {
     // If revoking on the server failed (e.g. network), still drop the session in this browser.
     if (error) await auth.signOut({ scope: "local" });
     // Full page load: discards client-cached pages that were rendered while signed in.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload drops pages cached while signed in
     window.location.assign("/login");
   }
 

@@ -2,6 +2,8 @@
 
 /* Dark mode is user-selected (light is default), so it keys off data-theme, not prefers-color-scheme. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Collapsed desktop sidebar is pure CSS off <html data-sidebar>, so it is right before hydration. */
+@custom-variant collapsed (&:where([data-sidebar="collapsed"] *));
 
 /* Tokens from docs/DESIGN_SYSTEM.md §3. */
 :root {

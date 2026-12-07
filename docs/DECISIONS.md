@@ -15,3 +15,5 @@ Decisions the user approved after the documentation baseline. Each closes an OPE
 | 2026-12-07 | Settlement | Suggested transfers: largest debtor pays largest creditor, ties by user ID (greedy; at most n-1 transfers). | PRD §10 "minimize where possible" |
 | 2026-12-07 | Access | Former members (any past membership period) can read the trip, its members and membership history; writes need an active membership. | — (needed for balances owed after leaving) |
 | 2026-12-07 | Invitations | Only an active Trip Admin can see invitation codes. | UX_FLOWS §5 |
+| 2026-12-07 | Colour use | Teal `#16A394` only for icons, highlights, borders, focus rings and large text (contrast ~3.1:1 on white). Small text and primary buttons use navy `#172B4D`. | DESIGN_SYSTEM §3 implementation note |
+| 2026-12-07 | Dev auth | Dev project has **Confirm email OFF** (Supabase's built-in mailer is unreliable). Must be ON with custom SMTP before production. Email verification policy remains OPEN. | UX_FLOWS §3 (dev only) |
