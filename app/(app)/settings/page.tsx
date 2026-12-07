@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { ProfileForm } from "@/components/settings/profile-form";
-import { ThemeChoice } from "@/components/settings/theme-choice";
+import {
+  DayCycleChoice,
+  ThemeChoice,
+} from "@/components/settings/theme-choice";
 import { WorldChoice } from "@/components/settings/world-choice";
 import { SignOutButton } from "@/components/sign-out-button";
 import { getProfile } from "@/server/profile";
@@ -25,6 +28,7 @@ export default function SettingsPage() {
       <Section title="Appearance">
         <div className="space-y-8">
           <WorldChoice />
+          <DayCycleChoice />
           <ThemeChoice />
         </div>
       </Section>

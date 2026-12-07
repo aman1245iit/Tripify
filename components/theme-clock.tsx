@@ -1,10 +1,11 @@
 "use client";
 
 import { useLayoutEffect } from "react";
-import { PERIODS, periodForHour, type Period } from "@/lib/themes";
+import { currentPeriod } from "@/lib/html-prefs";
+import { PERIODS, type Period } from "@/lib/themes";
 
 /**
- * Keeps <html data-period> on the right time of day without a reload. A once-a-minute check (one
+ * Keeps <html data-period> on the right time of day (or the manual day-cycle choice) without a reload. A once-a-minute check (one
  * Date read, attribute written only on change) plus a check when the tab becomes visible covers
  * sleep, time-zone and daylight-saving changes; CSS transitions do the crossfade.
  */
@@ -17,7 +18,7 @@ export function ThemeClock() {
         : null;
     const fixed = PERIODS.find((p) => p === param);
     const update = () => {
-      const p: Period = fixed ?? periodForHour(new Date().getHours());
+      const p: Period = fixed ?? currentPeriod();
       if (html.getAttribute("data-period") !== p)
         html.setAttribute("data-period", p);
     };

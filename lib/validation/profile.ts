@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WORLDS } from "@/lib/themes";
+import { PERIODS, WORLDS } from "@/lib/themes";
 
 // Runtime validation for PATCH /api/v1/profile. Unknown fields are rejected, not ignored.
 export const profilePatchSchema = z
@@ -17,6 +17,10 @@ export const profilePatchSchema = z
       error: "Theme must be light, dark or auto.",
     }),
     world: z.enum(WORLDS, { error: "Unknown travel theme." }),
+    default_world: z.enum(WORLDS, { error: "Unknown travel theme." }),
+    day_cycle: z.enum(["auto", ...PERIODS], {
+      error: "Time of day must be auto, sunrise, daylight, sunset or night.",
+    }),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Nothing to update.");

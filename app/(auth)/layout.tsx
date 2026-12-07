@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { DefaultWorldScope } from "@/components/default-world-scope";
 import { ThemeBackdrop } from "@/components/theme-backdrop";
 
-/** Cinematic surface shared with /welcome, showing the visitor's remembered theme at their local time (DECISIONS "Cinematic surfaces"); the glass card keeps ivory text on a night base so contrast holds over any part of the photo. */
+/** Cinematic surface shared with /welcome, showing the visitor's default theme at their local time (DECISIONS "Cinematic surfaces"); the glass card keeps ivory text on a night base so contrast holds over any part of the photo. */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <main className="relative isolate flex flex-1 flex-col items-center justify-center gap-8 bg-night p-4 text-ivory">
+      <DefaultWorldScope />
       <ThemeBackdrop />
       <div
         aria-hidden

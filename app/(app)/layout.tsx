@@ -5,13 +5,25 @@ import {
   NotificationsListener,
   UnreadBadge,
 } from "@/components/notifications/unread-badge";
+import { ThemeBackdrop } from "@/components/theme-backdrop";
 import { ThemeSync } from "@/components/theme-sync";
 import { getProfile } from "@/server/profile";
 
-/** Signed-in app shell: desktop sidebar, mobile bottom nav (docs/DESIGN_SYSTEM.md §6). */
+/**
+ * Signed-in app shell: desktop sidebar, mobile bottom nav (docs/DESIGN_SYSTEM.md §6), over one
+ * full-screen backdrop of the active theme and time of day (DECISIONS "Theme across the app"). The
+ * scrim strength is what keeps every text token at 4.5:1 over any photo (tests/unit/themes.test.ts).
+ */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex min-h-dvh flex-1">
+    <div className="relative isolate flex min-h-dvh flex-1">
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 -z-10 print:hidden"
+      >
+        <ThemeBackdrop />
+        <div className="absolute inset-0 bg-background/90 dark:bg-background/85" />
+      </div>
       <a
         href="#main"
         className="sr-only z-20 rounded-md bg-surface px-4 py-2 font-semibold text-primary focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -47,6 +59,11 @@ function Badge() {
 async function SavedTheme() {
   const profile = await getProfile();
   return profile ? (
-    <ThemeSync theme={profile.theme} world={profile.world} />
+    <ThemeSync
+      theme={profile.theme}
+      world={profile.world}
+      defaultWorld={profile.defaultWorld}
+      dayCycle={profile.dayCycle}
+    />
   ) : null;
 }

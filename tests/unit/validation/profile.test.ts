@@ -24,6 +24,17 @@ describe("parseProfilePatch", () => {
     expect(parseProfilePatch({ world: "moon" }).ok).toBe(false);
   });
 
+  it("accepts a default theme and a day-cycle choice, each on its own", () => {
+    expect(parseProfilePatch({ default_world: "aurora" })).toEqual({
+      ok: true,
+      value: { default_world: "aurora" },
+    });
+    for (const day_cycle of ["auto", "sunrise", "daylight", "sunset", "night"])
+      expect(parseProfilePatch({ day_cycle }).ok).toBe(true);
+    expect(parseProfilePatch({ default_world: "moon" }).ok).toBe(false);
+    expect(parseProfilePatch({ day_cycle: "noon" }).ok).toBe(false);
+  });
+
   it("rejects bad names", () => {
     for (const display_name of ["", "   ", "x".repeat(81), 42, null]) {
       expect(parseProfilePatch({ display_name }).ok).toBe(false);

@@ -2,7 +2,7 @@
 -- Two users: Alice creates a trip; Bob is not a member and must see or change nothing of it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-a000-00000000000a', 'alice@test.local', '{}'),
@@ -38,12 +38,14 @@ select throws_ok(
   '42501', null, 'direct table writes are refused');
 select throws_ok($$select * from private.ai_usage$$, '42501', null, 'private schema tables are not readable');
 
-update public.users set display_name = 'Hijacked', world = 'aurora' where id = '00000000-0000-4000-a000-00000000000a';
+update public.users set display_name = 'Hijacked', world = 'aurora', default_world = 'aurora', day_cycle = 'night' where id = '00000000-0000-4000-a000-00000000000a';
 reset role;
 select is((select display_name from public.users where id = '00000000-0000-4000-a000-00000000000a'), 'alice',
   'cannot rename another user');
 select is((select world::text from public.users where id = '00000000-0000-4000-a000-00000000000a'), 'mountain',
   'cannot change another user''s theme');
+select is((select default_world::text || '/' || day_cycle::text from public.users where id = '00000000-0000-4000-a000-00000000000a'),
+  'mountain/auto', 'cannot change another user''s default theme or day cycle');
 
 -- Signed-out visitor.
 set local role anon;

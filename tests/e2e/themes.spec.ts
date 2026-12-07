@@ -102,68 +102,164 @@ test("local time follows the browser's time zone (scenario 7)", async ({
   }
 });
 
-test("choose a theme, keep it on every route, through sign-out and on a new device (scenarios 1, 2, 5, 6)", async ({
+const profileSaved = (page: Page) =>
+  page.waitForResponse(
+    (r) => r.url().endsWith("/api/v1/profile") && r.status() === 204,
+  );
+/** Click the label of a visually hidden radio (theme cards, segmented choices). */
+const pick = (page: Page, name: string) =>
+  page
+    .locator("label")
+    .filter({ has: page.getByRole("radio", { name, exact: true }) })
+    .click();
+const cookie = async (page: Page, name: string) =>
+  (await page.context().cookies()).find((c) => c.name === name)?.value;
+
+test("active and default themes are independent: refresh, routes, sign-out, new device (tests B, C, D, F)", async ({
   browser,
 }) => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date(2026, 11, 8, 12, 0));
   await logIn(page);
   await page.goto("/settings");
-  const saved = page.waitForResponse(
-    (r) => r.url().endsWith("/api/v1/profile") && r.status() === 204,
-  );
-  await page.getByText("Aurora Wilderness", { exact: true }).click();
-  await expect(
-    page.getByRole("radio", { name: "Aurora Wilderness" }),
-  ).toBeChecked();
-  await expect(html(page)).toHaveAttribute("data-world", "aurora");
-  await saved; // stored in the profile, not just this browser
 
-  for (const path of ["/", "/trips", "/discover", "/notifications", "/about"]) {
+  // Active = Mountain, Default = Aurora.
+  // A new account is already on Mountain, so choosing it saves nothing.
+  await pick(page, "Mountain Escape");
+  await expect(html(page)).toHaveAttribute("data-world", "mountain");
+  let saved = profileSaved(page);
+  await page
+    .getByRole("button", { name: "Set Aurora Wilderness as default" })
+    .click();
+  await saved;
+  await expect(
+    page.getByText("Aurora Wilderness is now your default theme."),
+  ).toBeVisible();
+  await expect(html(page)).toHaveAttribute("data-world", "mountain");
+
+  // Choosing Tropical changes only the active theme.
+  saved = profileSaved(page);
+  await pick(page, "Tropical Paradise");
+  await saved;
+  await expect(html(page)).toHaveAttribute("data-world", "tropical");
+  await expect(html(page)).toHaveAttribute("data-default-world", "aurora");
+  expect(await cookie(page, "default-world")).toBe("aurora");
+
+  // Then Mediterranean, and refresh: both survive.
+  saved = profileSaved(page);
+  await pick(page, "Mediterranean Elegance");
+  await saved;
+  await page.reload();
+  await expect(
+    page.getByRole("radio", { name: "Mediterranean Elegance" }),
+  ).toBeChecked();
+  await expect(page.getByText("Default theme", { exact: true })).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "Set Aurora Wilderness as default" }),
+  ).toHaveCount(0);
+
+  // The full-screen backdrop shows the active theme on every app route.
+  for (const path of [
+    "/",
+    "/trips",
+    "/discover",
+    "/notifications",
+    "/settings",
+  ]) {
     await page.goto(path);
-    await expect(html(page)).toHaveAttribute("data-world", "aurora");
+    await expect(html(page)).toHaveAttribute("data-world", "mediterranean");
+    expect(await shownSlot(page)).toBe("mediterranean-daylight");
   }
 
   // "Match time of day": light by day, dark at night, on app pages too.
   await page.goto("/settings");
-  const autoSaved = page.waitForResponse(
-    (r) => r.url().endsWith("/api/v1/profile") && r.status() === 204,
-  );
-  await page.getByText("Match time of day").click();
-  await autoSaved;
-  // --surface is a plain token (#fff light, #192530 dark); --background is a color-mix.
-  const surface = () =>
+  saved = profileSaved(page);
+  await pick(page, "Match time of day");
+  await saved;
+  const text = () =>
     page.evaluate(() =>
-      getComputedStyle(document.body).getPropertyValue("--surface").trim(),
+      getComputedStyle(document.body).getPropertyValue("--text").trim(),
     );
   await page.goto("/?period=night");
   await expect(html(page)).toHaveAttribute("data-theme", "auto");
-  await expect.poll(surface).toBe("#192530");
+  await expect.poll(text).toBe("#f3f6f8");
   await page.goto("/?period=daylight");
-  await expect.poll(surface).toMatch(/^#fff(fff)?$/);
+  await expect.poll(text).toBe("#182230");
 
+  // Sign out: the login page shows the default theme (Aurora), not the active one.
   await page.goto("/settings");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
   await expect(html(page)).toHaveAttribute("data-world", "aurora");
+  await expect(html(page)).toHaveAttribute("data-period", "daylight");
+  await expect.poll(() => shownSlot(page)).toBe("aurora-daylight");
 
-  // "Close the browser and return": a fresh page in the same profile.
-  await page.close();
-  const again = await ctx.newPage();
-  await again.goto("/login");
-  await expect(html(again)).toHaveAttribute("data-world", "aurora");
+  // Signing back in brings back the active theme.
+  await logIn(page);
+  await expect(html(page)).toHaveAttribute("data-world", "mediterranean");
   await ctx.close();
 
-  // Another device: no cookies; the profile value is applied after sign-in and then remembered.
+  // Another device: no cookies; the profile restores both after sign-in.
   const other = await browser.newContext();
   const p2 = await other.newPage();
   await p2.goto("/login");
   await expect(html(p2)).toHaveAttribute("data-world", "mountain");
   await logIn(p2);
-  await expect(html(p2)).toHaveAttribute("data-world", "aurora");
-  const cookies = await other.cookies();
-  expect(cookies.find((c) => c.name === "world")?.value).toBe("aurora");
+  await expect(html(p2)).toHaveAttribute("data-world", "mediterranean");
+  expect(await cookie(p2, "world")).toBe("mediterranean");
+  expect(await cookie(p2, "default-world")).toBe("aurora");
   await other.close();
+});
+
+test("day cycle: a fixed time of day changes only the environment, never the theme (test E)", async ({
+  browser,
+}) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date(2026, 11, 8, 12, 0));
+  await logIn(page);
+  await page.goto("/settings");
+  const world = "mediterranean"; // the active theme the previous test saved
+  await expect(html(page)).toHaveAttribute("data-world", world);
+  for (const period of ["sunrise", "sunset", "night", "daylight"]) {
+    const saved = profileSaved(page);
+    await pick(page, period[0].toUpperCase() + period.slice(1));
+    await saved;
+    await expect(html(page)).toHaveAttribute("data-period", period);
+    await expect(html(page)).toHaveAttribute("data-world", world);
+    expect(await shownSlot(page)).toBe(`${world}-${period}`);
+  }
+  // Kept after reload although the clock says daylight… then back to automatic.
+  let saved = profileSaved(page);
+  await pick(page, "Night");
+  await saved;
+  await page.reload();
+  await expect(html(page)).toHaveAttribute("data-period", "night");
+  saved = profileSaved(page);
+  await pick(page, "Automatic");
+  await saved;
+  await expect(html(page)).toHaveAttribute("data-period", "daylight");
+  await ctx.close();
+});
+
+test("mobile: the app backdrop and bottom nav follow the theme (test G)", async ({
+  browser,
+}) => {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+  });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date(2026, 11, 8, 21, 0));
+  await logIn(page);
+  for (const path of ["/", "/trips", "/settings"]) {
+    await page.goto(path);
+    await expect(html(page)).toHaveAttribute("data-world", "mediterranean");
+    await expect.poll(() => shownSlot(page)).toBe("mediterranean-night");
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  }
+  await ctx.close();
 });
 
 test("a theme picked before the page finishes loading is not undone by the saved profile", async ({
@@ -176,12 +272,12 @@ test("a theme picked before the page finishes loading is not undone by the saved
   const saved = page.waitForResponse(
     (r) => r.url().endsWith("/api/v1/profile") && r.status() === 204,
   );
-  await page.getByText("Mediterranean Elegance", { exact: true }).click(); // no wait
+  await pick(page, "Cultural Journey"); // no wait
   await saved;
   await page.waitForLoadState("networkidle");
-  await expect(html(page)).toHaveAttribute("data-world", "mediterranean");
+  await expect(html(page)).toHaveAttribute("data-world", "cultural");
   await page.reload();
-  await expect(html(page)).toHaveAttribute("data-world", "mediterranean");
+  await expect(html(page)).toHaveAttribute("data-world", "cultural");
   await ctx.close();
 });
 

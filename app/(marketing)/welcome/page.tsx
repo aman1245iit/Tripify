@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { ArrowRight, Compass } from "lucide-react";
 import { GlobeSection } from "@/components/experience/globe-section";
+import { DefaultWorldScope } from "@/components/default-world-scope";
 import { ThemeBackdrop } from "@/components/theme-backdrop";
 import { DESTINATIONS, HERO } from "@/lib/destinations";
 
@@ -17,11 +18,12 @@ const focus =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow";
 const cta = `inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 font-semibold transition-colors ${focus}`;
 
-/** Public landing page (DECISIONS "Landing route", "Cinematic surfaces"). Server-rendered, no client JS. */
+/** Public landing page (DECISIONS "Landing route", "Cinematic surfaces"); shows the default theme. */
 export default function WelcomePage() {
   return (
     <div className="flex-1 bg-night text-ivory">
       <section className="relative isolate flex min-h-[100svh] flex-col">
+        <DefaultWorldScope />
         <ThemeBackdrop />
         {/* Scrim keeps ivory text above 4.5:1 on any part of the photo. */}
         <div

@@ -2,7 +2,7 @@ import { apiError, readJson } from "@/lib/api";
 import { createClient } from "@/lib/supabase/server";
 import { parseProfilePatch } from "@/lib/validation/profile";
 
-/** Update the signed-in user's own name/theme/world. Identity comes from the verified session, never the body. */
+/** Update the signed-in user's own name and display preferences. Identity comes from the verified session, never the body. */
 export async function PATCH(request: Request) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();

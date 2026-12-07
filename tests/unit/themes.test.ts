@@ -28,7 +28,7 @@ describe("periodForHour", () => {
 });
 
 // Runs the real pre-paint script against a fake document at a given local time.
-function runScript(cookie: string, hour: number) {
+function runScript(cookie: string, hour: number, pathname = "/") {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 11, 8, hour, 30));
   const attrs: Record<string, string> = {};
@@ -36,10 +36,12 @@ function runScript(cookie: string, hour: number) {
     cookie,
     documentElement: {
       setAttribute: (k: string, v: string) => (attrs[k] = v),
+      getAttribute: (k: string) => attrs[k] ?? null,
     },
   };
   new Function("document", "location", PREFS_SCRIPT)(document, {
     search: "",
+    pathname,
   });
   return attrs;
 }
@@ -58,6 +60,25 @@ describe("pre-paint script", () => {
       "data-world": "aurora",
       "data-period": "sunrise",
     });
+  });
+
+  it("shows the default theme on signed-out pages only; the active one stays in the app", () => {
+    const cookie = "world=tropical; default-world=aurora";
+    for (const path of ["/login", "/signup", "/welcome"])
+      expect(runScript(cookie, 12, path)["data-world"]).toBe("aurora");
+    for (const path of ["/", "/trips", "/settings", "/about", "/loginx"])
+      expect(runScript(cookie, 12, path)["data-world"]).toBe("tropical");
+    // No default saved yet (older browser): the login page keeps the active theme.
+    expect(runScript("world=tropical", 12, "/login")["data-world"]).toBe(
+      "tropical",
+    );
+  });
+
+  it("a fixed day-cycle choice wins over the clock; auto follows it", () => {
+    expect(runScript("daycycle=night", 12)["data-period"]).toBe("night");
+    expect(runScript("daycycle=sunrise", 22)["data-period"]).toBe("sunrise");
+    expect(runScript("daycycle=auto", 22)["data-period"]).toBe("night");
+    expect(runScript("daycycle=noon", 12)["data-period"]).toBe("daylight");
   });
 
   it("ignores unknown cookie values (keeps the server default)", () => {
@@ -110,16 +131,47 @@ const ratio = (a: number[], b: number[]) => {
 const mix = (base: string, pct: number, tint: string) =>
   rgb(base).map((v, i) => v * pct + rgb(tint)[i] * (1 - pct));
 
-describe("tinted background contrast", () => {
-  it("text and secondary text stay at 4.5:1 or more in every world", () => {
+// Colour `fg` at opacity `a` over `bg` (both as rgb arrays).
+const over = (fg: number[], a: number, bg: number[]) =>
+  fg.map((v, i) => v * a + bg[i] * (1 - a));
+const BLACK = [0, 0, 0];
+const WHITE = [255, 255, 255];
+
+// Mirrors app/globals.css and the app shell (app/(app)/layout.tsx, sidebar, bottom nav): the photo
+// sits under a background-coloured scrim (90% light, 85% dark); nav bars are 85% surface over that.
+// Worst case photo pixel: black under the light scrim, white under the dark one.
+describe("themed app contrast over the full-screen photo", () => {
+  it("text and secondary text stay at 4.5:1 or more in every world, light and dark", () => {
+    const modes = [
+      {
+        bg: "#f7f8fa",
+        bgPct: 0.94,
+        surface: "#ffffff",
+        surfacePct: 0.97,
+        scrim: 0.9,
+        photo: BLACK,
+        text: ["#182230", "#555e6e"],
+      },
+      {
+        bg: "#101820",
+        bgPct: 0.88,
+        surface: "#192530",
+        surfacePct: 0.92,
+        scrim: 0.85,
+        photo: WHITE,
+        text: ["#f3f6f8", "#b0bec8"],
+      },
+    ];
     for (const w of WORLDS) {
       const { tint } = THEMES[w];
-      const light = mix("#f7f8fa", 0.98, tint);
-      const dark = mix("#101820", 0.92, tint);
-      for (const fg of ["#182230", "#667085"])
-        expect(ratio(rgb(fg), light)).toBeGreaterThanOrEqual(4.5);
-      for (const fg of ["#f3f6f8", "#b0bec8"])
-        expect(ratio(rgb(fg), dark)).toBeGreaterThanOrEqual(4.5);
+      for (const m of modes) {
+        const page = over(mix(m.bg, m.bgPct, tint), m.scrim, m.photo);
+        const card = mix(m.surface, m.surfacePct, tint);
+        const nav = over(card, 0.85, page);
+        for (const fg of m.text)
+          for (const bg of [page, card, nav])
+            expect(ratio(rgb(fg), bg)).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 });
