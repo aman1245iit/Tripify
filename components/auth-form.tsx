@@ -190,7 +190,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           type="submit"
           disabled={pending}
           aria-busy={pending}
-          className={`${button} bg-primary text-white hover:bg-primary-hover`}
+          className={`${button} bg-ivory text-night hover:bg-white`}
         >
           {pending ? "Please wait…" : isLogin ? "Log in" : "Create account"}
         </button>
