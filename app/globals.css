@@ -46,6 +46,10 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  /* Cinematic surfaces (DECISIONS "Cinematic surfaces"): fixed dark, never follow the theme. */
+  --color-night: #101820;
+  --color-ivory: #f5f1e8;
+  --color-glow: #20b8a5;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 

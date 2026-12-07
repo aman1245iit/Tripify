@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { isPublic } from "../../lib/public-paths";
+
+describe("isPublic", () => {
+  it("lets signed-out visitors open the landing and auth pages", () => {
+    for (const p of [
+      "/welcome",
+      "/login",
+      "/signup",
+      "/auth/callback",
+      "/api/v1/fx",
+    ])
+      expect(isPublic(p)).toBe(true);
+  });
+
+  it("keeps app pages private", () => {
+    for (const p of [
+      "/",
+      "/trips",
+      "/trips/new",
+      "/welcome/x",
+      "/welcomex",
+      "/settings",
+    ])
+      expect(isPublic(p)).toBe(false);
+  });
+});

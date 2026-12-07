@@ -1,16 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isPublic } from "@/lib/public-paths";
 import { supabaseEnv } from "@/lib/supabase/env";
-
-// API routes answer 401 themselves rather than redirecting.
-function isPublic(path: string) {
-  return (
-    path === "/login" ||
-    path === "/signup" ||
-    path.startsWith("/auth/") ||
-    path.startsWith("/api/")
-  );
-}
 
 /** Refreshes the Supabase session on every page request and sends signed-out users to /login. */
 export async function proxy(request: NextRequest) {
@@ -39,7 +30,8 @@ export async function proxy(request: NextRequest) {
 
   if (!data?.claims && !isPublic(request.nextUrl.pathname)) {
     const login = request.nextUrl.clone();
-    login.pathname = "/login";
+    // Signed-out visitors to the home page see the landing page (DECISIONS "Landing route").
+    login.pathname = request.nextUrl.pathname === "/" ? "/welcome" : "/login";
     login.search = "";
     // Come back here after login (e.g. an invite link). Validated again where it is used.
     if (request.nextUrl.pathname !== "/") {
