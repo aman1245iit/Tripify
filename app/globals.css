@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* Dark mode is user-selected (light is default), so it keys off data-theme, not prefers-color-scheme. */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Dark mode is user-selected (light is default), so it keys off data-theme, not prefers-color-scheme.
+   "auto" follows the time of day: dark at sunset and night (data-period, set before paint). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="auto"]:is([data-period="sunset"], [data-period="night"]), [data-theme="auto"]:is([data-period="sunset"], [data-period="night"]) *));
 /* Collapsed desktop sidebar is pure CSS off <html data-sidebar>, so it is right before hydration. */
 @custom-variant collapsed (&:where([data-sidebar="collapsed"] *));
 
@@ -10,10 +11,12 @@
   --primary: #172b4d;
   --primary-hover: #243f68;
   --accent: #16a394;
-  --background: #f7f8fa;
+  /* Background and borders carry a light tint of the chosen world (lib/themes.ts); surfaces, text and
+     status colours never change, so money colours mean the same in every theme. */
+  --background: color-mix(in srgb, #f7f8fa 98%, var(--world-tint, #f7f8fa));
   --surface: #ffffff;
   --surface-elevated: #ffffff;
-  --border: #e6e9ef;
+  --border: color-mix(in srgb, #e6e9ef 88%, var(--world-tint, #e6e9ef));
   --text: #182230;
   --text-secondary: #667085;
   --success: #15976b;
@@ -22,11 +25,12 @@
   --info: #3978c6;
 }
 
-[data-theme="dark"] {
-  --background: #101820;
+[data-theme="dark"],
+[data-theme="auto"]:is([data-period="sunset"], [data-period="night"]) {
+  --background: color-mix(in srgb, #101820 92%, var(--world-tint, #101820));
   --surface: #192530;
   --surface-elevated: #202d38;
-  --border: #344451;
+  --border: color-mix(in srgb, #344451 85%, var(--world-tint, #344451));
   --text: #f3f6f8;
   --text-secondary: #b0bec8;
   --accent: #20b8a5;
@@ -53,9 +57,57 @@
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Type scale (DECISIONS "Theme ecosystem" T3): Plus Jakarta Sans only; use on titles, not everywhere. */
+@theme {
+  --text-h1: clamp(2.5rem, 5vw, 4.5rem);
+  --text-h1--line-height: 1.1;
+  --text-h1--letter-spacing: -0.025em;
+  --text-h2: clamp(2rem, 3.5vw, 3.25rem);
+  --text-h2--line-height: 1.15;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h3: clamp(1.5rem, 2.5vw, 2.25rem);
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.015em;
+  --text-h4: clamp(1.25rem, 1.8vw, 1.5rem);
+  --text-h4--line-height: 1.25;
+  --text-h4--letter-spacing: -0.01em;
+  --text-lead: clamp(1.0625rem, 1.5vw, 1.25rem);
+  --text-lead--line-height: 1.6;
+  --text-body: clamp(0.9375rem, 1vw, 1rem);
+  --text-body--line-height: 1.6;
+  --text-small: clamp(0.8125rem, 0.9vw, 0.875rem);
+  --text-small--line-height: 1.5;
+}
+
 body {
   background: var(--background);
   color: var(--text);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  /* Crossfade when the time of day or theme changes; the reduced-motion rule below cancels it. */
+  transition:
+    background-color 0.8s ease,
+    color 0.8s ease;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+/* Time-of-day backdrop (components/theme-backdrop.tsx): only the slot for the current world and
+   period is displayed; hidden lazy images are never downloaded. */
+.theme-slot {
+  display: none;
+  animation: theme-fade 0.8s ease;
+}
+
+@keyframes theme-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

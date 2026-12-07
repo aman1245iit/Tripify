@@ -16,6 +16,14 @@ describe("parseProfilePatch", () => {
     });
   });
 
+  it("accepts the auto theme and a travel theme", () => {
+    expect(parseProfilePatch({ theme: "auto", world: "aurora" })).toEqual({
+      ok: true,
+      value: { theme: "auto", world: "aurora" },
+    });
+    expect(parseProfilePatch({ world: "moon" }).ok).toBe(false);
+  });
+
   it("rejects bad names", () => {
     for (const display_name of ["", "   ", "x".repeat(81), 42, null]) {
       expect(parseProfilePatch({ display_name }).ok).toBe(false);

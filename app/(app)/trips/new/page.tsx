@@ -10,9 +10,7 @@ export const metadata: Metadata = { title: "Create trip · Tripify" };
 export default function NewTripPage({ searchParams }: PageProps<"/trips/new">) {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-text sm:text-3xl">
-        Create a trip
-      </h1>
+      <h1 className="text-h3 font-bold text-text">Create a trip</h1>
       <div className={card}>
         <Suspense fallback={<TripForm currencies={currencyOptions()} />}>
           <SuggestedTripForm searchParams={searchParams} />

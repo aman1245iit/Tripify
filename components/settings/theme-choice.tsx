@@ -1,6 +1,6 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, SunMoon } from "lucide-react";
 import { useState } from "react";
 import { setPref } from "@/lib/html-prefs";
 import { usePref } from "@/lib/use-pref";
@@ -9,13 +9,14 @@ import { saveProfile } from "./profile-api";
 const OPTIONS = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
+  { value: "auto", label: "Match time of day", icon: SunMoon },
 ] as const;
 
 export function ThemeChoice() {
   const theme = usePref("theme");
   const [error, setError] = useState<string | null>(null);
 
-  async function choose(next: "light" | "dark") {
+  async function choose(next: (typeof OPTIONS)[number]["value"]) {
     if (next === theme) return;
     const previous = theme;
     setPref("theme", next); // apply instantly, then persist to the profile
@@ -29,8 +30,8 @@ export function ThemeChoice() {
 
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-text">Theme</legend>
-      <div className="mt-2 inline-flex rounded-md border border-border p-1">
+      <legend className="text-sm font-medium text-text">Light or dark</legend>
+      <div className="mt-2 inline-flex flex-wrap rounded-md border border-border p-1">
         {OPTIONS.map(({ value, label, icon: Icon }) => (
           <label
             key={value}

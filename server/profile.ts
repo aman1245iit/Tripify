@@ -1,12 +1,14 @@
 import { io } from "next/cache";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { WORLDS, type World } from "@/lib/themes";
 
 export type Profile = {
   id: string;
   email: string | null;
   displayName: string;
-  theme: "light" | "dark";
+  theme: "light" | "dark" | "auto";
+  world: World;
 };
 
 /** The signed-in user's profile, or null if signed out. Cached per request; RLS scopes the query. */
@@ -19,7 +21,8 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
 
   const { data, error } = await supabase
     .from("users")
-    .select("display_name, theme")
+    // "*" (own row only, via RLS) so a database without the 2026-12-08 `world` column still loads.
+    .select("*")
     .eq("id", claims.sub)
     .single();
   if (error) throw new Error("Could not load profile"); // caught by error.tsx; no DB details leak
@@ -28,6 +31,8 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
     id: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
     displayName: data.display_name,
-    theme: data.theme === "dark" ? "dark" : "light",
+    theme:
+      data.theme === "dark" || data.theme === "auto" ? data.theme : "light",
+    world: WORLDS.find((w) => w === data.world) ?? "mountain",
   };
 });

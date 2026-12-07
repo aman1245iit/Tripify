@@ -19,9 +19,7 @@ export default async function NotificationsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-text sm:text-3xl">
-            Notifications
-          </h1>
+          <h1 className="text-h3 font-bold text-text">Notifications</h1>
           <p className="mt-1 text-sm text-text-secondary">
             {unread ? `${unread} unread` : "You're all caught up."}
           </p>

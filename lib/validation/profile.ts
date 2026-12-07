@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WORLDS } from "@/lib/themes";
 
 // Runtime validation for PATCH /api/v1/profile. Unknown fields are rejected, not ignored.
 export const profilePatchSchema = z
@@ -12,7 +13,10 @@ export const profilePatchSchema = z
           .min(1, "Name must be 1–80 characters.")
           .max(80, "Name must be 1–80 characters."),
       ),
-    theme: z.enum(["light", "dark"], { error: "Theme must be light or dark." }),
+    theme: z.enum(["light", "dark", "auto"], {
+      error: "Theme must be light, dark or auto.",
+    }),
+    world: z.enum(WORLDS, { error: "Unknown travel theme." }),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Nothing to update.");

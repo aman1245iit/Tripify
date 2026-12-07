@@ -12,7 +12,7 @@ export default function DiscoverPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-text sm:text-3xl">Discover</h1>
+        <h1 className="text-h3 font-bold text-text">Discover</h1>
         <p className="mt-1 text-text-secondary">
           Places to start your next group trip.
         </p>

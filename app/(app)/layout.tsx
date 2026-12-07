@@ -46,5 +46,7 @@ function Badge() {
 
 async function SavedTheme() {
   const profile = await getProfile();
-  return profile ? <ThemeSync theme={profile.theme} /> : null;
+  return profile ? (
+    <ThemeSync theme={profile.theme} world={profile.world} />
+  ) : null;
 }

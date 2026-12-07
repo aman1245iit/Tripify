@@ -32,9 +32,7 @@ async function TripHeader({ params }: { params: Promise<{ tripId: string }> }) {
     <header className="space-y-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold text-text sm:text-3xl">
-            {trip.name}
-          </h1>
+          <h1 className="text-h3 font-bold text-text">{trip.name}</h1>
           {trip.status === "closed" && (
             <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-text-secondary">
               Closed

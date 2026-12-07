@@ -45,7 +45,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
   return (
     <div className={`${card} mx-auto max-w-md space-y-4 text-center`}>
       <p className="text-sm text-text-secondary">You&apos;ve been invited to</p>
-      <h1 className="text-2xl font-bold text-text">{preview.name}</h1>
+      <h1 className="text-h3 font-bold text-text">{preview.name}</h1>
       <p className="inline-flex items-center gap-1.5 text-sm text-text-secondary tabular-nums">
         <CalendarDays className="size-4" aria-hidden="true" />
         {formatDay(preview.start_date)} – {formatDay(preview.end_date)}

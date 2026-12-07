@@ -97,8 +97,8 @@ export default function PrivacyPage() {
       <h2>Cookies</h2>
       <p>
         We use only the cookies Tripify needs: sign-in cookies that keep you
-        logged in, and two preference cookies that remember your light or dark
-        theme and whether the sidebar is collapsed.
+        logged in, and three preference cookies that remember your travel theme,
+        your light or dark choice and whether the sidebar is collapsed.
       </p>
 
       <h2>How long we keep it</h2>

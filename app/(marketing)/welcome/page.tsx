@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { ArrowRight, Compass } from "lucide-react";
 import { GlobeSection } from "@/components/experience/globe-section";
+import { ThemeBackdrop } from "@/components/theme-backdrop";
 import { DESTINATIONS, HERO } from "@/lib/destinations";
 
 export const metadata: Metadata = {
@@ -21,15 +22,7 @@ export default function WelcomePage() {
   return (
     <div className="flex-1 bg-night text-ivory">
       <section className="relative isolate flex min-h-[100svh] flex-col">
-        <Image
-          src={HERO.image}
-          alt={HERO.alt}
-          fill
-          preload
-          placeholder="blur"
-          sizes="100vw"
-          className="-z-10 object-cover"
-        />
+        <ThemeBackdrop />
         {/* Scrim keeps ivory text above 4.5:1 on any part of the photo. */}
         <div
           aria-hidden
@@ -52,12 +45,12 @@ export default function WelcomePage() {
           <p className="mb-4 text-sm font-semibold tracking-[0.2em] text-glow uppercase">
             Group travel, without the spreadsheet
           </p>
-          <h1 className="max-w-3xl text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
+          <h1 className="max-w-3xl text-h1 font-extrabold">
             Plan the journey.
             <br />
             Share the cost.
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-ivory/85">
+          <p className="mt-6 max-w-xl text-lead text-ivory/85">
             Build multi-stop routes together on a live map, get AI ideas for
             where to go next, and split every expense fairly, down to the last
             cent.

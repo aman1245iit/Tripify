@@ -13,7 +13,7 @@ export default function TripsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-text sm:text-3xl">My Trips</h1>
+        <h1 className="text-h3 font-bold text-text">My Trips</h1>
         <Link href="/trips/new" className={buttonPrimary}>
           <Plus className="size-4" aria-hidden="true" />
           Create trip

@@ -1,22 +1,14 @@
-import Image from "next/image";
 import Link from "next/link";
-import { HERO } from "@/lib/destinations";
+import { ThemeBackdrop } from "@/components/theme-backdrop";
 
-/** Cinematic surface shared with /welcome (DECISIONS "Cinematic surfaces"); the glass card keeps ivory text on a night base so contrast holds over any part of the photo. */
+/** Cinematic surface shared with /welcome, showing the visitor's remembered theme at their local time (DECISIONS "Cinematic surfaces"); the glass card keeps ivory text on a night base so contrast holds over any part of the photo. */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <main className="relative isolate flex flex-1 flex-col items-center justify-center gap-8 bg-night p-4 text-ivory">
-      <Image
-        src={HERO.image}
-        alt=""
-        fill
-        placeholder="blur"
-        sizes="100vw"
-        className="-z-10 object-cover"
-      />
+      <ThemeBackdrop />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-linear-to-t from-night via-night/80 to-night/40"
+        className="absolute inset-0 -z-10 bg-linear-to-b from-night/60 via-night/25 to-night/60"
       />
       <Link
         href="/welcome"

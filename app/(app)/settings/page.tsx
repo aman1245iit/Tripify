@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { ThemeChoice } from "@/components/settings/theme-choice";
+import { WorldChoice } from "@/components/settings/world-choice";
 import { SignOutButton } from "@/components/sign-out-button";
 import { getProfile } from "@/server/profile";
 import Loading from "../loading";
@@ -20,9 +21,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default function SettingsPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-text sm:text-3xl">Settings</h1>
+      <h1 className="text-h3 font-bold text-text">Settings</h1>
       <Section title="Appearance">
-        <ThemeChoice />
+        <div className="space-y-8">
+          <WorldChoice />
+          <ThemeChoice />
+        </div>
       </Section>
       <Suspense fallback={<Loading />}>
         <AccountSections />

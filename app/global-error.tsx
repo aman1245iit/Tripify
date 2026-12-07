@@ -19,6 +19,8 @@ export default function GlobalError(props: {
     <html
       lang="en"
       data-theme="light"
+      data-world="mountain"
+      data-period="daylight"
       className={`${jakarta.variable} h-full antialiased`}
       suppressHydrationWarning
     >
