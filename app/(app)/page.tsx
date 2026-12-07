@@ -1,9 +1,8 @@
-import { Luggage } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState } from "@/components/empty-state";
+import { TripList } from "@/components/trips/trip-list";
 import { getProfile } from "@/server/profile";
+import Loading from "./loading";
 
 export const metadata: Metadata = { title: "Dashboard · Tripify" };
 
@@ -19,15 +18,14 @@ export default function DashboardPage() {
       >
         <Greeting />
       </Suspense>
-      <EmptyState icon={Luggage} title="No trips yet">
-        Trips you create or join will show up here.{" "}
-        <Link
-          href="/trips"
-          className="font-semibold text-primary underline underline-offset-2 dark:text-text"
-        >
-          Go to My Trips
-        </Link>
-      </EmptyState>
+      <section aria-labelledby="your-trips" className="space-y-3">
+        <h2 id="your-trips" className="text-lg font-semibold text-text">
+          Your trips
+        </h2>
+        <Suspense fallback={<Loading />}>
+          <TripList />
+        </Suspense>
+      </section>
     </div>
   );
 }

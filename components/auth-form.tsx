@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { AuthError } from "@supabase/supabase-js";
+import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "signup";
@@ -33,7 +34,11 @@ function message(mode: Mode, err: AuthError | null | unknown): string {
 }
 
 export function AuthForm({ mode }: { mode: Mode }) {
-  const callbackError = useSearchParams().get("error");
+  const params = useSearchParams();
+  const callbackError = params.get("error");
+  const next = safeNext(params.get("next"));
+  const callback = () =>
+    `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
   const [pending, setPending] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -58,13 +63,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
           : await auth.signUp({
               email,
               password,
-              options: { emailRedirectTo: `${location.origin}/auth/callback` },
+              options: { emailRedirectTo: callback() },
             });
       if (error) return setError(message(mode, error));
       if (!data.session) return setCheckEmail(true);
       // Full page load so no page cached while signed out is reused.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload drops pages cached while signed out
-      window.location.assign("/");
+      window.location.assign(next);
     } catch (err) {
       setError(message(mode, err));
     } finally {
@@ -78,7 +82,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     try {
       const { error } = await createClient().auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${location.origin}/auth/callback` },
+        options: { redirectTo: callback() },
       });
       if (error) throw error;
       // On success the browser navigates to Google; keep the pending state.
@@ -192,7 +196,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <p className="text-center text-sm text-text-secondary">
         {isLogin ? "New to Tripify? " : "Already have an account? "}
         <Link
-          href={isLogin ? "/signup" : "/login"}
+          href={`${isLogin ? "/signup" : "/login"}${next === "/" ? "" : `?next=${encodeURIComponent(next)}`}`}
           className="font-semibold text-primary underline-offset-2 hover:underline dark:text-text"
         >
           {isLogin ? "Create an account" : "Log in"}
