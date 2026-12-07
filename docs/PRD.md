@@ -178,6 +178,18 @@ AI suggestions are advisory. OCR output is untrusted input and must be reviewed 
 8. Close the trip as Admin and review analytics.
 9. Export trip records.
 
+### Sample scenario (illustrative)
+
+1. Aman creates "Rajasthan Trip" (Day 1–6) with the route Delhi → Jaipur → Pushkar → Udaipur, and invites Riya and Karan via a link.
+2. He sets the travel modes: Delhi → Jaipur by train, Jaipur → Pushkar by cab, Pushkar → Udaipur by bus.
+3. Aman adds the Jaipur hotel booking (₹9,000) as a fixed cost shared by the three.
+4. Riya pays ₹2,400 for dinner in Jaipur on Day 2, split equally among all three.
+5. On Day 3, the group adds a new stop, Ajmer, between Jaipur and Pushkar. The route updates for everyone.
+6. On Day 4, Neha joins via the link. The app records her join date.
+7. Karan pays ₹1,200 for a scooter rental on Day 4, split among all four. Neha is not charged for the Day 2 dinner or the Jaipur hotel.
+8. (Extra) The app suggests travel times, places to visit and local food for each stop, or shows the route on a map.
+9. On Day 6 the Admin closes the trip. The app shows total spend, per-person spend, and category-wise and day-wise charts, plus a minimised settlement such as: Karan pays Aman ₹X; Neha pays Riya ₹Y.
+
 ## 13. Critical edge cases
 
 - Late joiner must not be charged for earlier expenses by default.

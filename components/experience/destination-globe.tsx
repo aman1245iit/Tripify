@@ -65,8 +65,10 @@ export default function DestinationGlobe({
 
         // Not m.loaded(): that is false whenever any tile is still loading, long after start-up.
         let ready = false;
-        m.on("error", () => {
-          if (!ready && !cancelled) onFail(true);
+        // A failed tile (flaky mobile network) carries a sourceId and is retried; only a style or
+        // setup error before the first load means the globe can't show.
+        m.on("error", (e) => {
+          if (!ready && !cancelled && !("sourceId" in e)) onFail(true);
         });
         m.on("style.load", () =>
           m.setFog({

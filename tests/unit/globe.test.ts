@@ -10,22 +10,11 @@ import {
 } from "../../lib/globe";
 
 describe("canShowGlobe", () => {
-  it("needs a token and WebGL, and respects data saver", () => {
-    expect(canShowGlobe({ token: "pk.x", webgl: true, saveData: false })).toBe(
-      true,
-    );
-    expect(
-      canShowGlobe({ token: undefined, webgl: true, saveData: false }),
-    ).toBe(false);
-    expect(canShowGlobe({ token: "", webgl: true, saveData: false })).toBe(
-      false,
-    );
-    expect(canShowGlobe({ token: "pk.x", webgl: false, saveData: false })).toBe(
-      false,
-    );
-    expect(canShowGlobe({ token: "pk.x", webgl: true, saveData: true })).toBe(
-      false,
-    );
+  it("needs only a token and WebGL", () => {
+    expect(canShowGlobe({ token: "pk.x", webgl: true })).toBe(true);
+    expect(canShowGlobe({ token: undefined, webgl: true })).toBe(false);
+    expect(canShowGlobe({ token: "", webgl: true })).toBe(false);
+    expect(canShowGlobe({ token: "pk.x", webgl: false })).toBe(false);
   });
 });
 

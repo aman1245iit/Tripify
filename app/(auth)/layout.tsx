@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { HERO } from "@/lib/destinations";
 
-/** Cinematic surface shared with /welcome (DECISIONS "Cinematic surfaces"); the card pins the dark tokens so the form stays contrast-checked. */
+/** Cinematic surface shared with /welcome (DECISIONS "Cinematic surfaces"); the glass card keeps ivory text on a night base so contrast holds over any part of the photo. */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <main className="relative isolate flex flex-1 flex-col items-center justify-center gap-8 bg-night p-4 text-ivory">
@@ -26,7 +26,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       </Link>
       <div
         data-theme="dark"
-        className="w-full max-w-sm space-y-6 rounded-xl border border-ivory/10 bg-surface/95 p-6 text-text shadow-2xl sm:p-8"
+        className="w-full max-w-sm space-y-6 rounded-2xl border border-ivory/15 bg-night/75 p-6 text-ivory shadow-2xl backdrop-blur-md sm:p-8"
       >
         {children}
       </div>

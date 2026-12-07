@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -14,9 +14,9 @@ const supabaseAuth = async () =>
 type Mode = "login" | "signup";
 
 const input =
-  "w-full rounded-md border border-border bg-surface px-3 py-2 text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "w-full rounded-md border border-ivory/20 bg-ivory/5 px-3 py-2.5 text-ivory transition-colors hover:border-ivory/35 focus-visible:border-glow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow";
 const button =
-  "w-full rounded-md px-4 py-2.5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex w-full items-center justify-center gap-2 rounded-md px-4 py-3 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow disabled:cursor-not-allowed disabled:opacity-60";
 
 function message(mode: Mode, err: AuthError | null | unknown): string {
   const status = (err as AuthError | null)?.status;
@@ -83,7 +83,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setPending(true);
     setError(null);
     try {
-      const { error } = await (await supabaseAuth()).signInWithOAuth({
+      const { error } = await (
+        await supabaseAuth()
+      ).signInWithOAuth({
         provider: "google",
         options: { redirectTo: callback() },
       });
@@ -97,7 +99,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   if (checkEmail) {
     return (
-      <p role="status" className="text-text">
+      <p role="status" className="text-ivory/90">
         Check your email for a confirmation link to finish creating your
         account.
       </p>
@@ -111,22 +113,22 @@ export function AuthForm({ mode }: { mode: Mode }) {
         type="button"
         onClick={onGoogle}
         disabled={pending}
-        className={`${button} border border-border bg-surface text-text hover:bg-background`}
+        className={`${button} border border-ivory/40 text-ivory hover:bg-ivory/10`}
       >
         Continue with Google
       </button>
 
-      <div className="flex items-center gap-3 text-sm text-text-secondary">
-        <span className="h-px flex-1 bg-border" />
+      <div className="flex items-center gap-3 text-sm text-ivory/70">
+        <span className="h-px flex-1 bg-ivory/15" />
         or
-        <span className="h-px flex-1 bg-border" />
+        <span className="h-px flex-1 bg-ivory/15" />
       </div>
 
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-1.5">
           <label
             htmlFor="email"
-            className="block text-sm font-medium text-text"
+            className="block text-sm font-medium text-ivory/90"
           >
             Email
           </label>
@@ -144,7 +146,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <div className="space-y-1.5">
           <label
             htmlFor="password"
-            className="block text-sm font-medium text-text"
+            className="block text-sm font-medium text-ivory/90"
           >
             Password
           </label>
@@ -165,7 +167,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               onClick={() => setShowPassword((s) => !s)}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-controls="password"
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-text-secondary hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-ivory/70 hover:text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow"
             >
               {showPassword ? (
                 <EyeOff className="size-5" aria-hidden="true" />
@@ -180,7 +182,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           <p
             id="auth-error"
             role="alert"
-            className="text-sm font-medium text-danger"
+            className="rounded-md border border-danger/60 bg-danger/15 px-3 py-2 text-sm font-medium text-ivory"
           >
             {error}
           </p>
@@ -193,14 +195,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
           className={`${button} bg-ivory text-night hover:bg-white`}
         >
           {pending ? "Please wait…" : isLogin ? "Log in" : "Create account"}
+          {!pending && <ArrowRight aria-hidden className="size-4" />}
         </button>
       </form>
 
-      <p className="text-center text-sm text-text-secondary">
+      <p className="text-center text-sm text-ivory/75">
         {isLogin ? "New to Tripify? " : "Already have an account? "}
         <Link
           href={`${isLogin ? "/signup" : "/login"}${next === "/" ? "" : `?next=${encodeURIComponent(next)}`}`}
-          className="font-semibold text-primary underline-offset-2 hover:underline dark:text-text"
+          className="rounded font-semibold text-glow underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow"
         >
           {isLogin ? "Create an account" : "Log in"}
         </Link>

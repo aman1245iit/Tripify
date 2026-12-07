@@ -55,13 +55,8 @@ export function GlobeSection({
       ([e]) => {
         if (!e.isIntersecting) return;
         io.disconnect();
-        const saveData =
-          (navigator as { connection?: { saveData?: boolean } }).connection
-            ?.saveData === true;
         setStatus(
-          canShowGlobe({ token, webgl: hasWebGL(), saveData })
-            ? "load"
-            : "fallback",
+          canShowGlobe({ token, webgl: hasWebGL() }) ? "load" : "fallback",
         );
       },
       // Load only when on screen, so Mapbox never competes with the hero on first load.

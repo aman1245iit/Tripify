@@ -8,6 +8,11 @@ describe("isPublic", () => {
       "/login",
       "/signup",
       "/robots.txt",
+      "/sitemap.xml",
+      "/about",
+      "/contact",
+      "/privacy",
+      "/terms",
       "/auth/callback",
       "/api/v1/fx",
     ])
@@ -22,6 +27,7 @@ describe("isPublic", () => {
       "/welcome/x",
       "/welcomex",
       "/settings",
+      "/privacy/x",
     ])
       expect(isPublic(p)).toBe(false);
   });

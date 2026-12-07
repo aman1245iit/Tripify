@@ -142,6 +142,28 @@ export default function WelcomePage() {
       </section>
 
       <footer className="border-t border-ivory/10">
+        <nav
+          aria-label="Site information"
+          className="mx-auto max-w-6xl px-6 pt-6"
+        >
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ivory/80">
+            {[
+              ["/about", "About us"],
+              ["/contact", "Contact us"],
+              ["/privacy", "Privacy policy"],
+              ["/terms", "Terms and conditions"],
+            ].map(([href, label]) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className={`rounded hover:text-ivory ${focus}`}
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <details className="mx-auto max-w-6xl px-6 py-6 text-xs text-ivory/70">
           <summary className={`cursor-pointer rounded ${focus}`}>
             Photo credits (Unsplash)

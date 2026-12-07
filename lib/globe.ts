@@ -1,10 +1,9 @@
-/** Show the interactive globe only with a map token, WebGL, and no data-saver request. */
+/** Show the interactive globe on every device that has a map token and WebGL (DECISIONS "Globe on all devices"). */
 export function canShowGlobe(env: {
   token: string | undefined;
   webgl: boolean;
-  saveData: boolean;
 }) {
-  return !!env.token && env.webgl && !env.saveData;
+  return !!env.token && env.webgl;
 }
 
 /** Index `delta` steps from `i` in a list of `n`, wrapping around both ends. */
