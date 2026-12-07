@@ -39,8 +39,11 @@ export function StopDialog({
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // An edit keeps the version it was filled from, so a live refresh can't let it overwrite newer edits.
+  const openedVersion = useRef(version);
 
   function open() {
+    openedVersion.current = version;
     // Filled on open, in the viewer's time zone, so server and browser markup always match.
     setName(stop?.name ?? "");
     setArrival(stop?.arrival_at ? toLocalInput(stop.arrival_at) : "");
@@ -66,11 +69,20 @@ export function StopDialog({
       `/api/v1/trips/${tripId}/itinerary`,
       "POST",
       stop
-        ? { op: "update", version, stop_id: stop.id, stop: parsed.data }
+        ? {
+            op: "update",
+            version: openedVersion.current,
+            stop_id: stop.id,
+            stop: parsed.data,
+          }
         : { op: "add", version, position, stop: parsed.data },
     );
     setPending(false);
-    if (!r.ok) return setError(r.message);
+    if (!r.ok) {
+      // An add only needs the latest route: refresh so pressing Add again works without a reload.
+      if (!stop) router.refresh();
+      return setError(r.message);
+    }
     ref.current?.close();
     router.refresh();
   }

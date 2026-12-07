@@ -98,6 +98,8 @@ export function ExpenseForm({
       : defaultParticipants(periods, Date.parse(nowIso)),
   );
   const [touched, setTouched] = useState(!!expense);
+  // The version this form was filled from: a live refresh must not let a stale form overwrite newer edits.
+  const [baseVersion] = useState(expense?.version);
   const [shares, setShares] = useState<Record<string, string>>(
     Object.fromEntries(
       (expense?.allocations ?? []).map((a) => [
@@ -238,7 +240,7 @@ export function ExpenseForm({
           "PATCH",
           {
             ...full.data,
-            version: expense.version,
+            version: baseVersion,
           },
         )
       : await apiCall<{ id: string }>(
