@@ -36,6 +36,31 @@ const DB_ERRORS: Record<string, [number, string]> = {
   ],
   future_time: [422, "Join and leave times can't be in the future."],
   invalid_period: [422, "Leave time must be after join time."],
+  not_payer_or_admin: [
+    403,
+    "Only the person who paid or a trip Admin can change this expense.",
+  ],
+  version_conflict: [
+    409,
+    "This expense was changed by someone else. Reload the page to see the latest version.",
+  ],
+  expense_cancelled: [409, "This expense is cancelled. Restore it first."],
+  invalid_status: [409, "That isn't possible for this expense right now."],
+  allocation_mismatch: [422, "The shares must add up exactly to the total."],
+  invalid_amount: [422, "The amounts don't match the currency and rate."],
+  fx_rate_required: [422, "Enter the exchange rate for this currency."],
+  ineligible_participant: [
+    422,
+    "Someone selected wasn't on the trip at that time. Only a trip Admin can include them.",
+  ],
+  unknown_participant: [
+    422,
+    "Only people who have been on this trip can be included.",
+  ],
+  base_currency_locked: [
+    409,
+    "The base currency can't be changed once the trip has expenses.",
+  ],
   overlapping_period: [
     422,
     "This would overlap another membership period for the same person.",
@@ -48,6 +73,7 @@ export function dbError(error: { code?: string; message?: string }) {
   if (known) return apiError(known[0], error.message!, known[1]);
   if (
     error.code === "23514" ||
+    error.code === "23502" ||
     error.code === "22001" ||
     error.code === "22P02" ||
     error.code === "22007"

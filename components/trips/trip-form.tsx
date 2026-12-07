@@ -19,10 +19,13 @@ export function TripForm({
   tripId,
   initial,
   currencies,
+  currencyLocked = false,
 }: {
   tripId?: string;
   initial?: TripInput;
   currencies: CurrencyOption[];
+  /** The trip has expenses, so the base currency can't change (docs/DECISIONS.md). */
+  currencyLocked?: boolean;
 }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -123,7 +126,10 @@ export function TripForm({
           }
           className={`${inputClass} sm:max-w-sm`}
         >
-          {currencies.map((c) => (
+          {(currencyLocked
+            ? currencies.filter((c) => c.code === initial?.base_currency)
+            : currencies
+          ).map((c) => (
             <option key={c.code} value={c.code}>
               {c.code} — {c.name}
             </option>
@@ -135,7 +141,9 @@ export function TripForm({
           </p>
         ) : (
           <p id="base_currency-hint" className="text-sm text-text-secondary">
-            Totals and balances are shown in this currency.
+            {currencyLocked
+              ? "Locked because this trip already has expenses."
+              : "Totals and balances are shown in this currency."}
           </p>
         )}
       </div>

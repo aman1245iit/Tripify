@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { formatMinor, minorDigits, toMinor } from "../../../lib/finance/money";
-import { checkExactSplit, splitEqual } from "../../../lib/finance/split";
+import {
+  convertMinor,
+  formatMinor,
+  minorDigits,
+  toMinor,
+} from "../../../lib/finance/money";
+import {
+  checkExactSplit,
+  splitEqual,
+  splitProportional,
+} from "../../../lib/finance/split";
 import {
   defaultParticipants,
   isEligible,
@@ -327,5 +336,86 @@ describe("settlement", () => {
 
   it("rejects balances that do not sum to zero", () => {
     expect(() => suggestTransfers(bal({ a: 100, b: -99 }))).toThrow();
+  });
+});
+
+describe("currency conversion (FX rounding: half-up once)", () => {
+  it("converts between 2-digit currencies", () => {
+    expect(convertMinor(1000, "USD", "83.12", "INR")).toBe(83120); // $10.00 -> ₹831.20
+    expect(convertMinor(1, "USD", "83.125", "INR")).toBe(83); // 0.83125 -> 0.83
+    expect(convertMinor(2, "USD", "83.125", "INR")).toBe(166); // 1.6625 -> 1.66
+    expect(convertMinor(10, "USD", "0.05", "INR")).toBe(1); // 0.5 paise rounds up
+  });
+  it("handles 0- and 3-digit currencies", () => {
+    expect(convertMinor(1000, "JPY", "0.55", "INR")).toBe(55000); // ¥1000 -> ₹550.00
+    expect(convertMinor(10000, "INR", "1.81", "JPY")).toBe(181); // ₹100 -> ¥181
+    expect(convertMinor(1500, "KWD", "270.5", "INR")).toBe(40575); // 1.500 KWD -> ₹405.75
+  });
+  it("is exact for huge values", () => {
+    expect(convertMinor(900_000_000_000, "USD", "1", "USD")).toBe(
+      900_000_000_000,
+    );
+  });
+  it("rejects bad rates", () => {
+    for (const r of ["0", "0.000", "-1", "1e3", "abc", "1.1234567890123"]) {
+      expect(() => convertMinor(100, "USD", r, "INR")).toThrow(RangeError);
+    }
+  });
+});
+
+describe("proportional split (exact split in a foreign currency)", () => {
+  it("always sums to the total", () => {
+    const w = [
+      { userId: "c", amount: 333 },
+      { userId: "a", amount: 333 },
+      { userId: "b", amount: 334 },
+    ];
+    const out = splitProportional(83125, w);
+    expect(sum(out)).toBe(83125);
+    expect(out.map((a) => a.userId)).toEqual(["a", "b", "c"]);
+  });
+  it("gives leftovers to the largest fractions, ties by user ID", () => {
+    // 10 shared 1:1:1 -> 3.33 each, one leftover goes to "a"
+    expect(
+      splitProportional(10, [
+        { userId: "b", amount: 1 },
+        { userId: "a", amount: 1 },
+        { userId: "c", amount: 1 },
+      ]),
+    ).toEqual([
+      { userId: "a", amount: 4 },
+      { userId: "b", amount: 3 },
+      { userId: "c", amount: 3 },
+    ]);
+    // 7 shared 2:1 -> 4.67 / 2.33: "x" has the larger fraction
+    expect(
+      splitProportional(7, [
+        { userId: "x", amount: 2 },
+        { userId: "y", amount: 1 },
+      ]),
+    ).toEqual([
+      { userId: "x", amount: 5 },
+      { userId: "y", amount: 2 },
+    ]);
+  });
+  it("keeps zero shares at zero", () => {
+    expect(
+      splitProportional(500, [
+        { userId: "a", amount: 0 },
+        { userId: "b", amount: 7 },
+      ]),
+    ).toEqual([
+      { userId: "a", amount: 0 },
+      { userId: "b", amount: 500 },
+    ]);
+  });
+  it("rejects all-zero or duplicate weights", () => {
+    expect(() => splitProportional(5, [{ userId: "a", amount: 0 }])).toThrow();
+    expect(() =>
+      splitProportional(5, [
+        { userId: "a", amount: 1 },
+        { userId: "a", amount: 1 },
+      ]),
+    ).toThrow();
   });
 });

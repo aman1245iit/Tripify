@@ -51,3 +51,38 @@ export function checkExactSplit(
     ? { ok: true }
     : { ok: false, reason: "mismatch", difference: total - sum };
 }
+
+/**
+ * Share `total` in proportion to `weights` (e.g. exact shares in the original currency).
+ * Leftover minor units go to the largest fractional parts, ties by user ID
+ * (docs/DECISIONS.md "Exact split + FX"). Result is sorted by user ID and sums to `total`.
+ */
+export function splitProportional(
+  total: number,
+  weights: Allocation[],
+): Allocation[] {
+  assertMinor(total, "total");
+  const check = checkExactSplit(
+    weights.reduce((s, w) => s + w.amount, 0),
+    weights,
+  );
+  if (!check.ok) throw new RangeError(`Invalid weights (${check.reason})`);
+  const sumW = BigInt(weights.reduce((s, w) => s + w.amount, 0));
+  if (sumW === BigInt(0)) throw new RangeError("Weights must not all be zero");
+  const parts = weights.map((w) => {
+    const n = BigInt(total) * BigInt(w.amount);
+    return { userId: w.userId, amount: Number(n / sumW), rest: n % sumW };
+  });
+  let left = total - parts.reduce((s, p) => s + p.amount, 0);
+  const order = [...parts].sort((a, b) =>
+    a.rest !== b.rest ? (a.rest > b.rest ? -1 : 1) : byId(a.userId, b.userId),
+  );
+  for (const p of order) {
+    if (left === 0) break;
+    p.amount += 1;
+    left -= 1;
+  }
+  return parts
+    .map(({ userId, amount }) => ({ userId, amount }))
+    .sort((a, b) => byId(a.userId, b.userId));
+}

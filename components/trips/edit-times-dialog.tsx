@@ -11,13 +11,7 @@ import {
   labelClass,
 } from "@/components/ui/styles";
 import { apiCall } from "@/lib/api-client";
-
-/** ISO instant -> value for <input type="datetime-local"> in the viewer's time zone. */
-function toLocalInput(iso: string) {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+import { toLocalInput } from "@/lib/dates";
 
 /** Admin correction of one membership period. The server re-validates and audits it. */
 export function EditTimesDialog({

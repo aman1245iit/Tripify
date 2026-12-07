@@ -24,3 +24,10 @@ Decisions the user approved after the documentation baseline. Each closes an OPE
 | 2026-12-07 | Invite preview | A non-member opening an invite sees only trip name and dates, plus "Join trip". | UX §5 |
 | 2026-12-07 | Last Admin | The last active Admin cannot leave (or be edited out); ownership transfer stays OPEN. | PRD §6 |
 | 2026-12-07 | Leave time | Members leave "now" only; only an Admin edits past join/leave times, and each edit is audited. | UX §6 |
+| 2026-12-07 | FX rate (interim) | Until a provider is chosen, the person adding a foreign-currency expense enters the rate (1 unit = X base). Locked on save; payer/Admin may correct it by an audited edit. | PRD §9, DATABASE §9 |
+| 2026-12-07 | Planned expenses | Entered with full payer/participants/split, labelled Planned, excluded from balances. "Mark as actual" confirms or changes amount and split. | UX_FLOWS §10 |
+| 2026-12-07 | Cancel/restore | Payer or active Admin may cancel (soft) and restore an expense; both are audited. | PRD §8 |
+| 2026-12-07 | Duplicates/conflicts | Create sends a client request ID (unique per trip; a repeat returns the same expense). Edits send the expected version; mismatch returns 409. | API §16 |
+| 2026-12-07 | Exact split + FX | Exact shares are entered in the original currency. The converted base total is shared out in proportion to them; leftover minor units go to the largest fractional parts, ties by user ID (equal split gives the same result as before). | DATABASE §8–9 |
+| 2026-12-07 | Payer eligibility | The payer must have been a member at the expense time; an active Admin may override, recorded like participant overrides. | UX §9 |
+| 2026-12-07 | Allocation table | One `expense_allocations` table holds participants and their shares (original and base currency) plus an Admin-override flag, instead of separate participants/allocations tables. | DATABASE §7 |

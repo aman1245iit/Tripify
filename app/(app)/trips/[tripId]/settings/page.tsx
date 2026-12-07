@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { TripForm } from "@/components/trips/trip-form";
 import { card } from "@/components/ui/styles";
 import { currencyOptions } from "@/lib/currencies";
+import { hasExpenses } from "@/server/expenses";
 import { getTripAccess } from "@/server/trips";
 
 export default async function TripSettingsPage({
@@ -22,6 +23,7 @@ export default async function TripSettingsPage({
           <TripForm
             tripId={trip.id}
             currencies={currencyOptions()}
+            currencyLocked={await hasExpenses(trip.id)}
             initial={{
               name: trip.name,
               origin: trip.origin,
