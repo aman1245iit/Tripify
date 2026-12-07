@@ -103,9 +103,12 @@ body {
     color 0.8s ease;
 }
 
-/* Frosted glass: every translucent surface blurs the theme photo behind it (DECISIONS "Glass surfaces"). */
-.bg-surface {
-  backdrop-filter: blur(12px);
+/* Frosted glass: content surfaces blur the theme photo behind them (DECISIONS "Glass surfaces").
+   In the base layer so backdrop-blur-none opts a surface out. */
+@layer base {
+  .bg-surface {
+    backdrop-filter: blur(12px);
+  }
 }
 
 /* Unlayered, so it beats the bg-surface utility: a modal must not show the page through it. */
