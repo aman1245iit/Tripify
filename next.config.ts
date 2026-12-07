@@ -36,6 +36,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Playwright's server builds into its own folder, so it can run next to `next dev`.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   cacheComponents: true,
   partialPrefetching: true,
