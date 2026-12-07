@@ -1,5 +1,6 @@
 "use client";
 
+import { ScanLine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
@@ -9,9 +10,9 @@ import {
   inputClass,
   labelClass,
 } from "@/components/ui/styles";
-import { apiCall } from "@/lib/api-client";
+import { apiCall, apiUpload } from "@/lib/api-client";
 import type { CurrencyOption } from "@/lib/currencies";
-import { toLocalInput } from "@/lib/dates";
+import { formatDay, toLocalInput } from "@/lib/dates";
 import { buildExpensePayload } from "@/lib/expense-payload";
 import {
   defaultParticipants,
@@ -24,6 +25,7 @@ import {
   expenseInputSchema,
   type ExpenseCategory,
 } from "@/lib/validation/expense";
+import type { ReceiptScan } from "@/lib/validation/receipt-scan";
 import type { ExpenseDetail } from "@/server/expenses";
 
 const noop = () => () => {};
@@ -44,6 +46,7 @@ export function ExpenseForm({
   nowIso,
   expense,
   markActual = false,
+  canScan = false,
 }: {
   tripId: string;
   baseCurrency: string;
@@ -54,6 +57,8 @@ export function ExpenseForm({
   userId: string;
   nowIso: string;
   expense?: ExpenseDetail;
+  /** Offer "Scan a receipt" (new expenses, when the AI provider is configured). */
+  canScan?: boolean;
   markActual?: boolean;
 }) {
   const router = useRouter();
@@ -76,6 +81,11 @@ export function ExpenseForm({
     expense ? toDecimal(expense.amount, expense.currency) : "",
   );
   const [fxRate, setFxRate] = useState(expense?.fx_rate ?? "");
+  const [rateNote, setRateNote] = useState<string | null>(null);
+  const [rateBusy, setRateBusy] = useState(false);
+  const receiptFile = useRef<File | null>(null);
+  const [scanNote, setScanNote] = useState<string | null>(null);
+  const [scanBusy, setScanBusy] = useState(false);
   const [split, setSplit] = useState<"equal" | "exact">(
     expense?.split_method ?? "equal",
   );
@@ -109,6 +119,23 @@ export function ExpenseForm({
   );
   const canInclude = (id: string) => eligible(id) || isAdmin || kept.has(id);
   const foreign = currency !== baseCurrency;
+
+  // Pre-fill a reference rate (docs/DECISIONS.md "FX provider"); the person can still change it.
+  async function fillRate(cur: string, when = occurredAt) {
+    setRateBusy(true);
+    setRateNote(null);
+    const day = new Date(when).toISOString().slice(0, 10);
+    const r = await apiCall<{ rate: string; date: string }>(
+      `/api/v1/fx?from=${cur}&to=${baseCurrency}&date=${day}`,
+      "GET",
+    );
+    setRateBusy(false);
+    if (!r.ok) return setRateNote(r.message);
+    setFxRate(r.data.rate);
+    setRateNote(
+      `Reference rate for ${formatDay(r.data.date)}. Change it if you paid a different rate.`,
+    );
+  }
 
   const input = {
     title,
@@ -154,6 +181,40 @@ export function ExpenseForm({
     setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)));
   }
 
+  // The AI's reading is only a suggestion: it fills the form, the person checks and saves (UX_FLOWS §11).
+  async function scan(file: File | undefined) {
+    if (!file) return;
+    receiptFile.current = file;
+    setScanBusy(true);
+    setScanNote(null);
+    const r = await apiUpload<ReceiptScan>(
+      `/api/v1/trips/${tripId}/receipts/scan`,
+      file,
+    );
+    setScanBusy(false);
+    if (!r.ok) return setScanNote(r.message);
+    const d = r.data;
+    let when = occurredAt;
+    if (d.date) {
+      const t = new Date(`${d.date}T12:00`);
+      if (!Number.isNaN(t.getTime())) setOccurredAt((when = t.toISOString()));
+    }
+    if (d.title) setTitle(d.title);
+    if (d.category) setCategory(d.category);
+    if (d.amount) setAmount(d.amount);
+    if (d.currency && currencies.some((c) => c.code === d.currency)) {
+      setCurrency(d.currency);
+      setFxRate("");
+      setRateNote(null);
+      if (d.currency !== baseCurrency) void fillRate(d.currency, when);
+    }
+    setScanNote(
+      d.title || d.amount
+        ? "Filled in from the receipt. Check every value before saving. The photo will be attached to the expense."
+        : "Couldn't read the details. Fill them in yourself; the photo will still be attached.",
+    );
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const full = expenseInputSchema.safeParse(input);
@@ -193,6 +254,20 @@ export function ExpenseForm({
       return setError(r.message);
     }
     const id = expense ? expense.id : (r.data as { id: string }).id;
+    if (receiptFile.current) {
+      const up = await apiUpload(
+        `/api/v1/expenses/${id}/receipt`,
+        receiptFile.current,
+      );
+      if (!up.ok) {
+        // Saving again is safe: the same request ID returns this expense instead of a duplicate.
+        setPending(false);
+        return setError(
+          `The expense was saved, but the receipt couldn't be attached: ${up.message} Press save again to retry.`,
+        );
+      }
+      receiptFile.current = null;
+    }
     router.push(`/trips/${tripId}/expenses/${id}`);
     router.refresh();
   }
@@ -200,6 +275,39 @@ export function ExpenseForm({
   const radio = "size-4 accent-primary";
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
+      {canScan && !expense && (
+        <div className="space-y-2 rounded-lg border border-dashed border-border p-4">
+          <input
+            id="receipt-scan"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,.heic"
+            capture="environment"
+            className="peer sr-only"
+            disabled={scanBusy}
+            onChange={(e) => {
+              void scan(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <label
+            htmlFor="receipt-scan"
+            aria-busy={scanBusy}
+            className={`${buttonSecondary} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${scanBusy ? "opacity-60" : ""}`}
+          >
+            <ScanLine className="size-4" aria-hidden="true" />
+            {scanBusy ? "Reading receipt…" : "Scan a receipt"}
+          </label>
+          <p className="text-xs text-text-secondary">
+            Optional. The photo is sent to Google Gemini to read the total, date
+            and shop. Avoid photos that show card numbers or personal details.
+          </p>
+          {scanNote && (
+            <p role="status" className="text-sm text-text">
+              {scanNote}
+            </p>
+          )}
+        </div>
+      )}
       <div className="space-y-1.5">
         <label htmlFor="title" className={labelClass}>
           What was it for?
@@ -237,7 +345,13 @@ export function ExpenseForm({
           <select
             id="currency"
             value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setCurrency(next);
+              setFxRate("");
+              setRateNote(null);
+              if (next !== baseCurrency) void fillRate(next);
+            }}
             className={inputClass}
           >
             {currencies.map((c) => (
@@ -264,7 +378,21 @@ export function ExpenseForm({
                 className={`${inputClass} max-w-40 tabular-nums`}
               />
               <span className="shrink-0">{baseCurrency}</span>
+              <button
+                type="button"
+                className={`${buttonSecondary} px-2.5 py-1 text-sm`}
+                disabled={rateBusy}
+                aria-busy={rateBusy}
+                onClick={() => fillRate(currency)}
+              >
+                {rateBusy ? "Fetching…" : "Use reference rate"}
+              </button>
             </div>
+            {rateNote && (
+              <p role="status" className="text-sm text-text">
+                {rateNote}
+              </p>
+            )}
             <p id="fx_rate-hint" className="text-sm text-text-secondary">
               Use the rate you actually paid at. It is locked with this expense.
             </p>

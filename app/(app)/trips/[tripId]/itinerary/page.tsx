@@ -8,6 +8,9 @@ import { LocalDateTime } from "@/components/ui/local-date-time";
 import { buttonPrimary, buttonSecondary, card } from "@/components/ui/styles";
 import { formatDuration } from "@/lib/dates";
 import { TRAVEL_MODES } from "@/lib/validation/itinerary";
+import { RouteMap } from "@/components/itinerary/route-map";
+import { TripSuggestions } from "@/components/itinerary/trip-suggestions";
+import { aiEnabled } from "@/server/gemini";
 import { getItinerary } from "@/server/itinerary";
 import { getTripAccess } from "@/server/trips";
 
@@ -17,7 +20,9 @@ export default async function ItineraryPage({
   const { tripId } = await params;
   const access = await getTripAccess(tripId);
   if (!access) notFound();
-  const { trip, canChange: canEdit } = access;
+  const { trip, canChange: canEdit, isActiveMember } = access;
+  const mapToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+  const ideas = isActiveMember && aiEnabled();
   const { version, stops, legAfter } = await getItinerary(trip.id);
 
   const addAt = (
@@ -62,12 +67,22 @@ export default async function ItineraryPage({
             Itinerary
           </h2>
           <p className="text-sm text-text-secondary">
-            {stops.length} {stops.length === 1 ? "stop" : "stops"}. A map view
-            will be added later; this list is the full route.
+            {stops.length} {stops.length === 1 ? "stop" : "stops"}.
           </p>
         </div>
         {canEdit && addAt(null, "Add stop")}
       </div>
+
+      {mapToken && (
+        <RouteMap
+          token={mapToken}
+          stops={stops.map((s) => ({
+            id: s.id,
+            name: s.name,
+            modeToNext: legAfter[s.id]?.mode ?? null,
+          }))}
+        />
+      )}
 
       <ol className="space-y-0">
         {stops.map((s, i) => {
@@ -167,6 +182,12 @@ export default async function ItineraryPage({
           );
         })}
       </ol>
+
+      {ideas && (
+        <div className={card}>
+          <TripSuggestions tripId={trip.id} />
+        </div>
+      )}
     </section>
   );
 }

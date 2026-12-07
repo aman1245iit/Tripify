@@ -45,6 +45,7 @@ const DB_ERRORS: Record<string, [number, string]> = {
     "Someone else changed this in the meantime. Reload the page to see the latest version.",
   ],
   expense_cancelled: [409, "This expense is cancelled. Restore it first."],
+  invalid_receipt: [422, "That receipt file can't be attached here."],
   trip_closed: [
     409,
     "This trip is closed. A trip Admin can reopen it to make changes.",

@@ -1,12 +1,13 @@
 import { CheckCircle2, Pencil } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ReceiptPanel } from "@/components/expenses/receipt-panel";
 import { ExpenseStatusActions } from "@/components/expenses/expense-status-actions";
 import { LocalDateTime } from "@/components/ui/local-date-time";
 import { buttonPrimary, buttonSecondary, card } from "@/components/ui/styles";
 import { formatMinor } from "@/lib/finance/money";
 import { EXPENSE_CATEGORIES } from "@/lib/validation/expense";
-import { getExpense, memberDirectory } from "@/server/expenses";
+import { hasReceipt, getExpense, memberDirectory } from "@/server/expenses";
 import { getTripAccess, listMemberPeriods } from "@/server/trips";
 
 const ACTIONS: Record<string, string> = {
@@ -28,7 +29,11 @@ export default async function ExpensePage({
   ]);
   if (!access || !e || e.trip_id !== access.trip.id) notFound();
   const { trip, userId, isAdmin, canChange } = access;
-  const { nameOf } = memberDirectory(await listMemberPeriods(trip.id));
+  const [periods, receipt] = await Promise.all([
+    listMemberPeriods(trip.id),
+    hasReceipt(e.id),
+  ]);
+  const { nameOf } = memberDirectory(periods);
 
   const base = trip.base_currency;
   const foreign = e.currency !== base;
@@ -106,6 +111,13 @@ export default async function ExpensePage({
               {e.notes}
             </p>
           )}
+          <div className="mt-5">
+            <ReceiptPanel
+              expenseId={e.id}
+              hasReceipt={receipt}
+              canEdit={canEdit}
+            />
+          </div>
           {canEdit && (
             <div className="mt-6 flex flex-wrap gap-2">
               {!cancelled && e.status === "planned" && (

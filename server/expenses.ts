@@ -174,3 +174,14 @@ export function memberDirectory(periods: MemberPeriod[]) {
       members.find((m) => m.id === id)?.name ?? "Former traveller",
   };
 }
+
+/** Whether the expense has a receipt photo (RLS: trip members only). */
+export async function hasReceipt(expenseId: string): Promise<boolean> {
+  await io();
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("expense_receipts")
+    .select("expense_id", { count: "exact", head: true })
+    .eq("expense_id", expenseId);
+  return !!count;
+}

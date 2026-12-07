@@ -4,6 +4,7 @@ import { ExpenseForm } from "@/components/expenses/expense-form";
 import { card } from "@/components/ui/styles";
 import { currencyOptions } from "@/lib/currencies";
 import { memberDirectory } from "@/server/expenses";
+import { aiEnabled } from "@/server/gemini";
 import { getTripAccess, listMemberPeriods } from "@/server/trips";
 
 export default async function NewExpensePage({
@@ -42,6 +43,7 @@ export default async function NewExpensePage({
         isAdmin={isAdmin}
         userId={userId}
         nowIso={new Date().toISOString()}
+        canScan={aiEnabled()}
       />
     </section>
   );
