@@ -68,10 +68,10 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     slug: "iceland",
-    name: "Iceland",
+    name: "South Coast",
     country: "Iceland",
-    lat: 64.1466,
-    lng: -21.9426,
+    lat: 64.2553,
+    lng: -15.0103,
     hook: "Black-sand beaches, glaciers and the northern lights.",
     bestSeason: "Jun–Aug, Sep–Mar for aurora",
     image: iceland,

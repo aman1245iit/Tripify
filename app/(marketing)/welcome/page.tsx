@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Compass } from "lucide-react";
+import { GlobeSection } from "@/components/experience/globe-section";
 import { DESTINATIONS, HERO } from "@/lib/destinations";
 
 export const metadata: Metadata = {
@@ -76,6 +77,11 @@ export default function WelcomePage() {
           </div>
         </main>
       </section>
+
+      <GlobeSection
+        token={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
+        destinations={DESTINATIONS}
+      />
 
       <section
         id="destinations"
