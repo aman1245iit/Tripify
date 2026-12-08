@@ -8,6 +8,15 @@ const dayFmt = new Intl.DateTimeFormat("en-IN", {
 export const formatDay = (d: string) =>
   dayFmt.format(new Date(`${d}T00:00:00Z`));
 
+/** Where `today` falls in a trip, all calendar days ("2026-01-04"): context for the AI assistant. */
+export function tripPhase(start: string, end: string, today: string): string {
+  const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
+  const [s, e, t] = [day(start), day(end), day(today)];
+  if (t < s) return `the trip starts in ${s - t} day${s - t === 1 ? "" : "s"}`;
+  if (t > e) return "the trip has ended";
+  return `the trip is under way, day ${t - s + 1} of ${e - s + 1}`;
+}
+
 /** ISO instant -> value for <input type="datetime-local"> in the viewer's time zone (browser only). */
 export function toLocalInput(iso: string) {
   const d = new Date(iso);

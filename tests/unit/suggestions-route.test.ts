@@ -9,7 +9,19 @@ const m = vi.hoisted(() => ({
   generateJson: vi.fn(),
 }));
 
-vi.mock("@/server/trips", () => ({ getTripAccess: async () => m.access }));
+vi.mock("@/server/trips", () => ({
+  getTripAccess: async () => m.access,
+  // Two people on the trip now, one who left: the AI should hear "2 travellers" and no names.
+  listMemberPeriods: async () => [
+    { user_id: "a", display_name: "Neha Sharma", left_at: null },
+    { user_id: "b", display_name: "Ravi Kumar", left_at: null },
+    {
+      user_id: "c",
+      display_name: "Old Friend",
+      left_at: "2026-03-02T00:00:00Z",
+    },
+  ],
+}));
 vi.mock("@/lib/supabase/server", () => ({
   // Only rpc exists: any table read or write would throw and fail the test.
   createClient: async () => ({ rpc: m.rpc }),
@@ -124,12 +136,29 @@ describe("suggestions API: daily quota", () => {
 });
 
 describe("suggestions API: output validation and privacy", () => {
-  it("sends only places and dates, never the user id", async () => {
+  it("sends only places, dates and a head count, never the user id", async () => {
     await call();
     const sent = JSON.stringify(m.generateJson.mock.calls[0][0]);
     expect(sent).toContain("Delhi");
     expect(sent).toContain("2026-03-04");
     expect(sent).not.toContain(USER);
+  });
+
+  it("tells the AI the group size and where today falls in the trip, without names", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-03T12:00:00Z"));
+    try {
+      await call();
+    } finally {
+      vi.useRealTimers();
+    }
+    const sent = JSON.stringify(m.generateJson.mock.calls[0][0]);
+    expect(sent).toContain("Group: 2 travellers.");
+    expect(sent).toContain(
+      "Today is 2026-03-03: the trip is under way, day 3 of 8.",
+    );
+    for (const name of ["Neha", "Ravi", "Old Friend"])
+      expect(sent).not.toContain(name);
   });
 
   it("drops bad optional fields, unknown fields and stops already planned", async () => {

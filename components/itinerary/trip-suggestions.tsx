@@ -91,7 +91,8 @@ export function TripSuggestions({
           </h3>
           <p className="text-sm text-text-secondary">
             AI suggestions and a draft route from Google Gemini, based only on
-            the places and dates. Check details before you rely on them.
+            the places, dates and group size. Check details before you rely on
+            them.
           </p>
         </div>
         <button

@@ -1,4 +1,5 @@
 import { apiError, dbError } from "@/lib/api";
+import { tripPhase } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { TRAVEL_MODES } from "@/lib/validation/itinerary";
 import {
@@ -7,7 +8,7 @@ import {
 } from "@/lib/validation/suggestions";
 import { AiError, aiEnabled, generateJson } from "@/server/gemini";
 import { getItinerary } from "@/server/itinerary";
-import { getTripAccess } from "@/server/trips";
+import { getTripAccess, listMemberPeriods } from "@/server/trips";
 
 /** On-demand travel ideas and a draft of extra stops. Advisory only: nothing is saved or changed. */
 export async function POST(
@@ -38,9 +39,16 @@ export async function POST(
       "You've reached today's limit of 10 suggestion requests.",
     );
 
-  // Only places, dates and transport go to the provider: no names, emails or money.
+  // Only places, dates, transport and a head count go to the provider: no names, emails or money.
   const { trip } = access;
-  const { stops, legAfter } = await getItinerary(trip.id);
+  const [{ stops, legAfter }, periods] = await Promise.all([
+    getItinerary(trip.id),
+    listMemberPeriods(trip.id),
+  ]);
+  // Membership periods never overlap, so open periods = people on the trip now.
+  const travellers = periods.filter((p) => p.left_at === null).length;
+  // shortcut: today in UTC, so near midnight the phase can be a day off locally; pass the browser's date if that matters.
+  const today = new Date().toISOString().slice(0, 10);
   const route = stops
     .map((s, i) => {
       const mode = legAfter[s.id]?.mode;
@@ -53,9 +61,12 @@ export async function POST(
     })
     .join("\n");
   const prompt = `Trip from ${trip.origin} to ${trip.destination}, ${trip.start_date} to ${trip.end_date}.
+Group: ${travellers} traveller${travellers === 1 ? "" : "s"}.
+Today is ${today}: ${tripPhase(trip.start_date, trip.end_date, today)}.
 Planned stops:
 ${route || "(none yet)"}
 Suggest up to 5 practical ideas: worthwhile stops or sights along this route, timing or transport tips, and anything that looks rushed. Be specific to these places.
+Fit the ideas to the group size (stays, transport, bookings) and to today: before the trip, what to book or prepare; during it, only what is still ahead; after it, what to remember for next time.
 Also draft up to 5 new stops that fit this route, in travel order, not already planned. Cost hints are rough and optional.`;
 
   try {

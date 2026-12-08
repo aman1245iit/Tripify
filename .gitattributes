@@ -1,2 +1,4 @@
 # Hooks run under sh: keep Unix line endings on every OS.
 .githooks/* text eol=lf
+# Prettier expects LF; without this, Windows checkouts get CRLF and fail format:check.
+* text=auto eol=lf
