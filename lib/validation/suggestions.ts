@@ -14,6 +14,21 @@ const validItems = <T extends z.ZodType>(item: T, max: number) =>
         .slice(0, max),
     );
 
+/**
+ * What the browser may send with a request for ideas (all optional): the visitor's local date,
+ * a follow-up question, and titles of ideas already shown (so they aren't repeated).
+ */
+export const suggestionsRequestSchema = z.strictObject({
+  today: z.iso.date().optional(),
+  question: z
+    .string()
+    .trim()
+    .min(1, "Type a question.")
+    .max(300, "Keep the question under 300 characters.")
+    .optional(),
+  previous: z.array(z.string().trim().min(1).max(100)).max(12).optional(),
+});
+
 // Advisory travel ideas (UX_FLOWS §14). Untrusted model output: validated, shown as plain text, never stored.
 export const suggestionsSchema = z.object({
   suggestions: validItems(

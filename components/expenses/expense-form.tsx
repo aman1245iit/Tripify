@@ -1,6 +1,5 @@
 "use client";
 
-import { ScanLine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
@@ -19,7 +18,7 @@ import {
   isEligible,
   type MembershipPeriod,
 } from "@/lib/finance/eligibility";
-import { formatMinor, toDecimal } from "@/lib/finance/money";
+import { toDecimal } from "@/lib/finance/money";
 import {
   EXPENSE_CATEGORIES,
   expenseInputSchema,
@@ -27,6 +26,9 @@ import {
 } from "@/lib/validation/expense";
 import type { ReceiptScan } from "@/lib/validation/receipt-scan";
 import type { ExpenseDetail } from "@/server/expenses";
+import { ExchangeRateField } from "./exchange-rate-field";
+import { ReceiptScanField } from "./receipt-scan-field";
+import { SplitField } from "./split-field";
 
 const noop = () => () => {};
 type Member = { id: string; name: string };
@@ -84,8 +86,6 @@ export function ExpenseForm({
   const [rateNote, setRateNote] = useState<string | null>(null);
   const [rateBusy, setRateBusy] = useState(false);
   const receiptFile = useRef<File | null>(null);
-  const [scanNote, setScanNote] = useState<string | null>(null);
-  const [scanBusy, setScanBusy] = useState(false);
   const [split, setSplit] = useState<"equal" | "exact">(
     expense?.split_method ?? "equal",
   );
@@ -184,18 +184,7 @@ export function ExpenseForm({
   }
 
   // The AI's reading is only a suggestion: it fills the form, the person checks and saves (UX_FLOWS §11).
-  async function scan(file: File | undefined) {
-    if (!file) return;
-    receiptFile.current = file;
-    setScanBusy(true);
-    setScanNote(null);
-    const r = await apiUpload<ReceiptScan>(
-      `/api/v1/trips/${tripId}/receipts/scan`,
-      file,
-    );
-    setScanBusy(false);
-    if (!r.ok) return setScanNote(r.message);
-    const d = r.data;
+  function applyScan(d: ReceiptScan) {
     let when = occurredAt;
     if (d.date) {
       const t = new Date(`${d.date}T12:00`);
@@ -210,11 +199,6 @@ export function ExpenseForm({
       setRateNote(null);
       if (d.currency !== baseCurrency) void fillRate(d.currency, when);
     }
-    setScanNote(
-      d.title || d.amount
-        ? "Filled in from the receipt. Check every value before saving. The photo will be attached to the expense."
-        : "Couldn't read the details. Fill them in yourself; the photo will still be attached.",
-    );
   }
 
   async function onSubmit(e: FormEvent) {
@@ -278,37 +262,11 @@ export function ExpenseForm({
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       {canScan && !expense && (
-        <div className="space-y-2 rounded-lg border border-dashed border-border p-4">
-          <input
-            id="receipt-scan"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic,.heic"
-            capture="environment"
-            className="peer sr-only"
-            disabled={scanBusy}
-            onChange={(e) => {
-              void scan(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <label
-            htmlFor="receipt-scan"
-            aria-busy={scanBusy}
-            className={`${buttonSecondary} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${scanBusy ? "opacity-60" : ""}`}
-          >
-            <ScanLine className="size-4" aria-hidden="true" />
-            {scanBusy ? "Reading receipt…" : "Scan a receipt"}
-          </label>
-          <p className="text-xs text-text-secondary">
-            Optional. The photo is sent to Google Gemini to read the total, date
-            and shop. Avoid photos that show card numbers or personal details.
-          </p>
-          {scanNote && (
-            <p role="status" className="text-sm text-text">
-              {scanNote}
-            </p>
-          )}
-        </div>
+        <ReceiptScanField
+          tripId={tripId}
+          onFile={(file) => (receiptFile.current = file)}
+          onScanned={applyScan}
+        />
       )}
       <div className="space-y-1.5">
         <label htmlFor="title" className={labelClass}>
@@ -364,41 +322,15 @@ export function ExpenseForm({
           </select>
         </div>
         {foreign && (
-          <div className="space-y-1.5 sm:col-span-2">
-            <label htmlFor="fx_rate" className={labelClass}>
-              Exchange rate
-            </label>
-            <div className="flex items-center gap-2 text-sm text-text">
-              <span className="shrink-0">1 {currency} =</span>
-              <input
-                id="fx_rate"
-                inputMode="decimal"
-                value={fxRate}
-                onChange={(e) => setFxRate(e.target.value)}
-                aria-describedby="fx_rate-hint"
-                placeholder="83.12"
-                className={`${inputClass} max-w-40 tabular-nums`}
-              />
-              <span className="shrink-0">{baseCurrency}</span>
-              <button
-                type="button"
-                className={`${buttonSecondary} px-2.5 py-1 text-sm`}
-                disabled={rateBusy}
-                aria-busy={rateBusy}
-                onClick={() => fillRate(currency)}
-              >
-                {rateBusy ? "Fetching…" : "Use reference rate"}
-              </button>
-            </div>
-            {rateNote && (
-              <p role="status" className="text-sm text-text">
-                {rateNote}
-              </p>
-            )}
-            <p id="fx_rate-hint" className="text-sm text-text-secondary">
-              Use the rate you actually paid at. It is locked with this expense.
-            </p>
-          </div>
+          <ExchangeRateField
+            currency={currency}
+            baseCurrency={baseCurrency}
+            value={fxRate}
+            onChange={setFxRate}
+            note={rateNote}
+            busy={rateBusy}
+            onFetch={() => fillRate(currency)}
+          />
         )}
         <div className="space-y-1.5">
           <label htmlFor="category" className={labelClass}>
@@ -463,88 +395,22 @@ export function ExpenseForm({
         )}
       </div>
 
-      <fieldset className="space-y-3">
-        <legend className={labelClass}>Split</legend>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-text">
-          {(["equal", "exact"] as const).map((m) => (
-            <label key={m} className="inline-flex items-center gap-2">
-              <input
-                type="radio"
-                name="split"
-                className={radio}
-                checked={split === m}
-                onChange={() => setSplit(m)}
-              />
-              {m === "equal" ? "Equally" : "Exact amounts"}
-            </label>
-          ))}
-        </div>
-        <ul className="divide-y divide-border rounded-md border border-border">
-          {members.map((m) => {
-            const on = selected.includes(m.id);
-            const allowed = canInclude(m.id) || on;
-            const share = preview?.ok
-              ? preview.payload.allocations.find((a) => a.user_id === m.id)
-              : undefined;
-            return (
-              <li
-                key={m.id}
-                className="flex flex-wrap items-center gap-3 px-3 py-2.5"
-              >
-                <label
-                  className={`flex min-w-0 flex-1 items-center gap-3 ${allowed ? "" : "opacity-60"}`}
-                >
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-primary"
-                    checked={on}
-                    disabled={!allowed}
-                    onChange={(e) => toggle(m.id, e.target.checked)}
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-text">
-                      {m.name}
-                      {m.id === userId ? " (you)" : ""}
-                    </span>
-                    {!eligible(m.id) && (
-                      <span className="block text-xs text-text-secondary">
-                        Not on the trip at this time
-                        {isAdmin
-                          ? " — including them is an Admin override"
-                          : ""}
-                      </span>
-                    )}
-                  </span>
-                </label>
-                {on && split === "exact" && (
-                  <input
-                    aria-label={`${m.name}'s share in ${currency}`}
-                    inputMode="decimal"
-                    value={shares[m.id] ?? ""}
-                    onChange={(e) =>
-                      setShares((s) => ({ ...s, [m.id]: e.target.value }))
-                    }
-                    placeholder="0.00"
-                    className={`${inputClass} w-28 text-right tabular-nums`}
-                  />
-                )}
-                {on && split === "equal" && share && (
-                  <span className="text-sm text-text tabular-nums">
-                    {formatMinor(share.amount, currency)}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <p aria-live="polite" className="text-sm text-text-secondary">
-          {preview && !preview.ok
-            ? preview.message
-            : preview?.ok && foreign
-              ? `${formatMinor(preview.payload.amount, currency)} = ${formatMinor(preview.payload.base_amount, baseCurrency)}`
-              : ""}
-        </p>
-      </fieldset>
+      <SplitField
+        members={members}
+        userId={userId}
+        isAdmin={isAdmin}
+        currency={currency}
+        baseCurrency={baseCurrency}
+        split={split}
+        onSplit={setSplit}
+        selected={selected}
+        onToggle={toggle}
+        shares={shares}
+        onShare={(id, value) => setShares((s) => ({ ...s, [id]: value }))}
+        eligible={eligible}
+        canInclude={canInclude}
+        preview={preview}
+      />
 
       <fieldset className="space-y-2">
         <legend className={labelClass}>Status</legend>

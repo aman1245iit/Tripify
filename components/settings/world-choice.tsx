@@ -142,10 +142,10 @@ export function WorldChoice() {
                   <button
                     type="button"
                     onClick={() => makeDefault(id)}
-                    aria-label={`Set ${t.name} as default`}
                     className={`rounded-md px-2 py-1 text-sm font-semibold text-primary hover:bg-background dark:text-text ${focusRing}`}
                   >
-                    Set as default
+                    {/* Visible words first (WCAG 2.5.3 Label in Name), then which theme for screen readers. */}
+                    Set as default<span className="sr-only"> for {t.name}</span>
                   </button>
                 )}
               </div>

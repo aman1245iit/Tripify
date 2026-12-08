@@ -106,12 +106,18 @@ const profileSaved = (page: Page) =>
   page.waitForResponse(
     (r) => r.url().endsWith("/api/v1/profile") && r.status() === 204,
   );
-/** Click the label of a visually hidden radio (theme cards, segmented choices). */
-const pick = (page: Page, name: string) =>
-  page
+/**
+ * Click the label of a visually hidden radio (theme cards, segmented choices). Waits for the page
+ * to settle first: a click before React hydrates checks the radio but saves nothing, and the
+ * test would then wait forever for the profile save.
+ */
+async function pick(page: Page, name: string) {
+  await page.waitForLoadState("networkidle");
+  await page
     .locator("label")
     .filter({ has: page.getByRole("radio", { name, exact: true }) })
     .click();
+}
 const cookie = async (page: Page, name: string) =>
   (await page.context().cookies()).find((c) => c.name === name)?.value;
 
@@ -130,7 +136,7 @@ test("active and default themes are independent: refresh, routes, sign-out, new 
   await expect(html(page)).toHaveAttribute("data-world", "mountain");
   let saved = profileSaved(page);
   await page
-    .getByRole("button", { name: "Set Aurora Wilderness as default" })
+    .getByRole("button", { name: "Set as default for Aurora Wilderness" })
     .click();
   await saved;
   await expect(
@@ -156,7 +162,7 @@ test("active and default themes are independent: refresh, routes, sign-out, new 
   ).toBeChecked();
   await expect(page.getByText("Default theme", { exact: true })).toHaveCount(1);
   await expect(
-    page.getByRole("button", { name: "Set Aurora Wilderness as default" }),
+    page.getByRole("button", { name: "Set as default for Aurora Wilderness" }),
   ).toHaveCount(0);
 
   // The full-screen backdrop shows the active theme on every app route.

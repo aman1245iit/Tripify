@@ -18,9 +18,17 @@ export function Sidebar({ badge }: { badge?: ReactNode }) {
   return (
     <aside className="print:hidden sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface backdrop-blur-md transition-[width] md:flex collapsed:w-[4.5rem]">
       <div className="flex h-16 items-center px-5 collapsed:justify-center collapsed:px-0">
-        <span className="text-xl font-bold text-primary dark:text-text">
-          T<span className="collapsed:hidden">rip</span>
-          <span className="text-accent collapsed:hidden">ify</span>
+        {/* A logo, so screen readers hear "Tripify" (not "T" when collapsed); WCAG 1.4.3 exempts logotypes from contrast. */}
+        <span
+          role="img"
+          aria-label="Tripify"
+          data-logo
+          className="text-xl font-bold text-primary dark:text-text"
+        >
+          <span aria-hidden="true">
+            T<span className="collapsed:hidden">rip</span>
+            <span className="text-accent collapsed:hidden">ify</span>
+          </span>
         </span>
       </div>
 

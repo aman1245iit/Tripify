@@ -77,8 +77,10 @@ export default function PrivacyPage() {
         <li>
           <strong>Google</strong>: sign-in with Google, if you choose it; and
           the Gemini AI service. When you scan a receipt we send only the image;
-          for trip ideas we send only the trip&apos;s places, dates and how many
-          people are on it. We never send your name or email address to the AI.
+          for trip ideas we send only the trip&apos;s places, dates, how many
+          people are on it, its spending totals by category (never who paid or
+          owes what) and any follow-up question you type. We never send your
+          name or email address to the AI.
         </li>
         <li>
           <strong>Mapbox</strong>: maps and place search. Your browser sends it

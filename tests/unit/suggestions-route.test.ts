@@ -22,6 +22,35 @@ vi.mock("@/server/trips", () => ({
     },
   ],
 }));
+// Paid: food 3,000 + stay 9,000; planned 2,000; one cancelled (ignored). Totals only reach the AI.
+vi.mock("@/server/expenses", () => ({
+  listExpenses: async () => [
+    {
+      category: "stay",
+      base_amount: 900000,
+      status: "actual",
+      cancelled_at: null,
+    },
+    {
+      category: "food",
+      base_amount: 300000,
+      status: "actual",
+      cancelled_at: null,
+    },
+    {
+      category: "food",
+      base_amount: 200000,
+      status: "planned",
+      cancelled_at: null,
+    },
+    {
+      category: "shopping",
+      base_amount: 50000,
+      status: "actual",
+      cancelled_at: "2026-03-02T00:00:00Z",
+    },
+  ],
+}));
 vi.mock("@/lib/supabase/server", () => ({
   // Only rpc exists: any table read or write would throw and fail the test.
   createClient: async () => ({ rpc: m.rpc }),
@@ -65,11 +94,14 @@ const member = {
     destination: "Udaipur",
     start_date: "2026-03-01",
     end_date: "2026-03-08",
+    base_currency: "INR",
   },
 };
 
-const call = async () => {
-  const res = await POST(new Request("http://x", { method: "POST" }), {
+const call = async (body?: object) => {
+  const init: RequestInit = { method: "POST" };
+  if (body) init.body = JSON.stringify(body);
+  const res = await POST(new Request("http://x", init), {
     params: Promise.resolve({ tripId: TRIP }),
   } as never);
   return { status: res.status, body: await res.json() };
@@ -136,7 +168,7 @@ describe("suggestions API: daily quota", () => {
 });
 
 describe("suggestions API: output validation and privacy", () => {
-  it("sends only places, dates and a head count, never the user id", async () => {
+  it("sends only places, dates, a head count and totals, never the user id", async () => {
     await call();
     const sent = JSON.stringify(m.generateJson.mock.calls[0][0]);
     expect(sent).toContain("Delhi");
@@ -159,6 +191,65 @@ describe("suggestions API: output validation and privacy", () => {
     );
     for (const name of ["Neha", "Ravi", "Old Friend"])
       expect(sent).not.toContain(name);
+  });
+
+  it("tells the AI spending totals only: no per-person amounts or names", async () => {
+    await call();
+    const sent = JSON.stringify(m.generateJson.mock.calls[0][0]);
+    expect(sent).toContain(
+      "Paid so far: ₹12,000.00 (Stay ₹9,000.00, Food ₹3,000.00)",
+    );
+    expect(sent).toContain("about ₹6,000.00 per traveller");
+    expect(sent).toContain("Planned, not yet paid: ₹2,000.00");
+    expect(sent).not.toContain("Shopping"); // cancelled
+  });
+
+  it("passes a follow-up question and the ideas already shown", async () => {
+    await call({
+      question: "Cheaper stays in Jaipur?",
+      previous: ["Go early"],
+    });
+    const sent = JSON.stringify(m.generateJson.mock.calls[0][0]);
+    expect(sent).toContain(
+      'The traveller asks: \\"\\"\\"Cheaper stays in Jaipur?',
+    );
+    expect(sent).toContain("Ideas already shown, don't repeat them: Go early.");
+  });
+
+  it("uses the visitor's own date, but not one far from the real date", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-03T20:00:00Z")); // already 4 March in India
+    try {
+      await call({ today: "2026-03-04" });
+      await call({ today: "2030-01-01" });
+    } finally {
+      vi.useRealTimers();
+    }
+    const [first, second] = m.generateJson.mock.calls.map((c) =>
+      JSON.stringify(c[0]),
+    );
+    expect(first).toContain(
+      "Today is 2026-03-04: the trip is under way, day 4 of 8.",
+    );
+    expect(second).toContain(
+      "Today is 2026-03-03: the trip is under way, day 3 of 8.",
+    );
+  });
+
+  it("rejects a bad request with 422 before using any quota", async () => {
+    for (const body of [
+      { question: "x".repeat(301) },
+      { question: "   " },
+      { today: "not-a-date" },
+      { previous: Array(13).fill("idea") },
+      { role: "admin" },
+    ]) {
+      const r = await call(body);
+      expect(r.status).toBe(422);
+      expect(r.body.error.code).toBe("validation_failed");
+    }
+    expect(m.rpc).not.toHaveBeenCalled();
+    expect(m.generateJson).not.toHaveBeenCalled();
   });
 
   it("drops bad optional fields, unknown fields and stops already planned", async () => {

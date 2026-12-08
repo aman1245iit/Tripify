@@ -7,6 +7,8 @@ import {
   buttonPrimary,
   buttonSecondary,
   errorText,
+  inputClass,
+  labelClass,
 } from "@/components/ui/styles";
 import { apiCall } from "@/lib/api-client";
 import { addDraftStops, publishDraft } from "@/lib/draft-stops";
@@ -33,6 +35,8 @@ export function TripSuggestions({
   const [done, setDone] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState<string | null>(null);
 
   // Show the unsaved draft on the route map as a dashed line (proposal §4E step 4).
   useEffect(() => {
@@ -40,19 +44,30 @@ export function TripSuggestions({
     return () => publishDraft([]);
   }, [draft]);
 
-  async function ask() {
+  // `q`: a follow-up question; without one, fresh ideas. Ideas already on screen go along so the
+  // assistant doesn't repeat them, plus the visitor's own date for "day 3 of 8".
+  async function ask(q?: string) {
     setPending(true);
     setError(null);
     setDone(null);
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const r = await apiCall<{ suggestions: Suggestion[]; draft?: DraftStop[] }>(
       `/api/v1/trips/${tripId}/suggestions`,
       "POST",
+      {
+        today,
+        ...(q ? { question: q } : {}),
+        previous: (items ?? []).map((s) => s.title.slice(0, 100)).slice(0, 12),
+      },
     );
     setPending(false);
     if (!r.ok) return setError(r.message);
     setItems(r.data.suggestions);
     setDraft(r.data.draft ?? []);
     setChosen(new Set());
+    setAsked(q ?? null);
+    if (q) setQuestion("");
   }
 
   async function add() {
@@ -90,15 +105,15 @@ export function TripSuggestions({
             Travel ideas
           </h3>
           <p className="text-sm text-text-secondary">
-            AI suggestions and a draft route from Google Gemini, based only on
-            the places, dates and group size. Check details before you rely on
-            them.
+            AI suggestions and a draft route from Google Gemini, based on the
+            places, dates, group size and spending totals (never names). Check
+            details before you rely on them.
           </p>
         </div>
         <button
           type="button"
           className={buttonSecondary}
-          onClick={ask}
+          onClick={() => ask()}
           disabled={pending}
           aria-busy={pending}
         >
@@ -177,6 +192,11 @@ export function TripSuggestions({
       )}
       {items && (
         <div role="status">
+          {asked && (
+            <p className="mb-2 text-sm text-text-secondary">
+              You asked: <span className="text-text">{asked}</span>
+            </p>
+          )}
           {items.length === 0 ? (
             <p className="text-sm text-text-secondary">
               No ideas this time. Try again.
@@ -197,6 +217,42 @@ export function TripSuggestions({
             </ul>
           )}
         </div>
+      )}
+      {items && (
+        <form
+          className="flex flex-col gap-2 sm:flex-row sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (question.trim()) void ask(question.trim());
+          }}
+        >
+          <div className="flex-1 space-y-1.5">
+            <label htmlFor="ideas-question" className={labelClass}>
+              Ask a follow-up
+            </label>
+            <input
+              id="ideas-question"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              maxLength={300}
+              placeholder="e.g. Cheaper places to stay in Jaipur?"
+              aria-describedby="ideas-question-hint"
+              className={inputClass}
+            />
+            <p id="ideas-question-hint" className="text-xs text-text-secondary">
+              Uses one of today&apos;s 10 requests. Don&apos;t include personal
+              details.
+            </p>
+          </div>
+          <button
+            type="submit"
+            className={`${buttonSecondary} sm:mb-6`}
+            disabled={pending || !question.trim()}
+            aria-busy={pending}
+          >
+            {pending ? "Thinking…" : "Ask"}
+          </button>
+        </form>
       )}
     </section>
   );
