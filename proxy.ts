@@ -5,6 +5,14 @@ import { supabaseEnv } from "@/lib/supabase/env";
 
 /** Refreshes the Supabase session on every page request and sends signed-out users to /login. */
 export async function proxy(request: NextRequest) {
+  // Vercel's project domain; Google sign-in and Supabase only allow the canonical one.
+  if (request.nextUrl.hostname === "tripify-roan.vercel.app") {
+    const canonical = request.nextUrl.clone();
+    canonical.hostname = "tripify-fin-nexis.vercel.app";
+    canonical.port = "";
+    return NextResponse.redirect(canonical, 308);
+  }
+
   let response = NextResponse.next({ request });
   const { url, key } = supabaseEnv();
 
