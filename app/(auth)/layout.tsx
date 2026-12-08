@@ -2,7 +2,7 @@ import Link from "next/link";
 import { DefaultWorldScope } from "@/components/default-world-scope";
 import { ThemeBackdrop } from "@/components/theme-backdrop";
 
-/** Cinematic surface shared with /welcome, showing the visitor's default theme at their local time (DECISIONS "Cinematic surfaces"); the glass card keeps ivory text on a night base so contrast holds over any part of the photo. */
+/** Cinematic surface shared with /welcome, showing the visitor's default theme at their local time (DECISIONS "Cinematic surfaces"); the solid night card keeps ivory text on a night base so contrast holds over any part of the photo. */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <main className="relative isolate flex flex-1 flex-col items-center justify-center gap-8 bg-night p-4 text-ivory">
@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       </Link>
       <div
         data-theme="dark"
-        className="w-full max-w-sm space-y-6 rounded-2xl border border-ivory/15 bg-night/75 p-6 text-ivory shadow-2xl backdrop-blur-md sm:p-8"
+        className="w-full max-w-sm space-y-6 rounded-2xl border border-ivory/15 bg-night p-6 text-ivory shadow-2xl sm:p-8"
       >
         {children}
       </div>
