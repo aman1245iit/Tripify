@@ -233,7 +233,7 @@ export default function DestinationGlobe({
           role="group"
           aria-label="Picked place"
           aria-busy={picked.status === "loading"}
-          className="absolute inset-x-3 bottom-10 overflow-hidden rounded-xl border border-ivory/15 bg-night/85 p-4 shadow-2xl backdrop-blur-md md:inset-x-auto md:top-1/2 md:right-6 md:bottom-auto md:w-80 md:-translate-y-1/2"
+          className="absolute inset-x-3 bottom-10 overflow-hidden rounded-xl border border-ivory/15 bg-night/85 p-4 shadow-2xl md:inset-x-auto md:top-1/2 md:right-6 md:bottom-auto md:w-80 md:-translate-y-1/2"
         >
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-lg leading-tight font-semibold">
