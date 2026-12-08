@@ -83,14 +83,18 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setPending(true);
     setError(null);
     try {
-      const { error } = await (
+      const { data, error } = await (
         await supabaseAuth()
       ).signInWithOAuth({
         provider: "google",
-        options: { redirectTo: callback() },
+        options: { redirectTo: callback(), skipBrowserRedirect: true },
       });
       if (error) throw error;
-      // On success the browser navigates to Google; keep the pending state.
+      // A disabled or misconfigured provider answers 400 JSON instead of redirecting to Google; don't strand the user on it.
+      const probe = await fetch(data.url, { redirect: "manual" });
+      if (probe.type !== "opaqueredirect") throw new Error(String(probe.status));
+      window.location.assign(data.url);
+      // The browser navigates to Google; keep the pending state.
     } catch {
       setError("Google sign-in is unavailable right now. Please use email.");
       setPending(false);
