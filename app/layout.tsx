@@ -14,6 +14,16 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Tripify",
   description: "Group trip planning and shared expenses",
+  icons: {
+    icon: [
+      { url: "/favicon-96x96.png", type: "image/png", sizes: "96x96" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+  },
+  manifest: "/site.webmanifest",
+  other: { "apple-mobile-web-app-title": "Tripify" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
