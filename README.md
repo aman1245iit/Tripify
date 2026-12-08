@@ -6,6 +6,10 @@
 
 **Live:** https://tripify-fin-nexis.vercel.app
 
+**Try it without signing up:** open the live site and press **Try the demo**. You get your own
+ready-made group trip (mid-trip, with a late joiner, an early leaver, multi-currency expenses and
+a recorded payment) that nobody else can see or change.
+
 ---
 
 ## The problem

@@ -53,9 +53,11 @@ export function AuthForm({
   const [checkEmail, setCheckEmail] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(
-    callbackError
-      ? "Sign-in failed or the link expired. Please try again."
-      : null,
+    callbackError === "demo"
+      ? "The demo is busy right now. Please try again in a few minutes, or sign up."
+      : callbackError
+        ? "Sign-in failed or the link expired. Please try again."
+        : null,
   );
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
-import { ArrowRight, Compass } from "lucide-react";
+import { ArrowRight, Compass, PlayCircle } from "lucide-react";
 import { GlobeSection } from "@/components/experience/globe-section";
 import { DefaultWorldScope } from "@/components/default-world-scope";
 import { ThemeBackdrop } from "@/components/theme-backdrop";
@@ -64,6 +64,15 @@ export default function WelcomePage() {
             >
               Plan a trip <ArrowRight aria-hidden className="size-4" />
             </Link>
+            {/* POST so link prefetchers and crawlers never create guest accounts. */}
+            <form action="/auth/demo" method="post">
+              <button
+                type="submit"
+                className={`${cta} border border-ivory/40 text-ivory hover:bg-ivory/10`}
+              >
+                <PlayCircle aria-hidden className="size-4" /> Try the demo
+              </button>
+            </form>
             <a
               href="#destinations"
               className={`${cta} border border-ivory/40 text-ivory hover:bg-ivory/10`}
