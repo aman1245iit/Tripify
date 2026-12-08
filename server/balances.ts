@@ -25,7 +25,10 @@ export type TripBalances = {
   suggestions: Transfer[];
   transfers: RecordedTransfer[]; // newest first, including undone ones
   plannedCount: number;
+  expenses: LedgerRow[]; // every expense with its title, for "how each share was worked out"
 };
+
+type LedgerRow = AnalyticsExpense & { title: string };
 
 /** All expenses (base currency) and recorded payments of a trip; read once per request. */
 const loadLedger = cache(async (tripId: string) => {
@@ -35,7 +38,7 @@ const loadLedger = cache(async (tripId: string) => {
     supabase
       .from("expenses")
       .select(
-        "id, status, cancelled_at, payer_id, base_amount, category, occurred_at, expense_allocations(user_id, base_amount)",
+        "id, title, status, cancelled_at, payer_id, base_amount, category, occurred_at, expense_allocations(user_id, base_amount)",
       )
       .eq("trip_id", tripId),
     supabase
@@ -50,6 +53,7 @@ const loadLedger = cache(async (tripId: string) => {
 
   type Row = {
     id: string;
+    title: string;
     status: "planned" | "actual";
     cancelled_at: string | null;
     payer_id: string;
@@ -59,8 +63,9 @@ const loadLedger = cache(async (tripId: string) => {
     expense_allocations: { user_id: string; base_amount: number }[];
   };
   const rows = e.data as Row[];
-  const expenses: AnalyticsExpense[] = rows.map((r) => ({
+  const expenses: LedgerRow[] = rows.map((r) => ({
     id: r.id,
+    title: r.title,
     status: r.cancelled_at ? "cancelled" : r.status,
     amount: r.base_amount,
     payerId: r.payer_id,
@@ -93,6 +98,7 @@ export async function getTripBalances(tripId: string): Promise<TripBalances> {
     suggestions: suggestTransfers(balances),
     transfers,
     plannedCount,
+    expenses,
   };
 }
 
