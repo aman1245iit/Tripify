@@ -138,8 +138,8 @@ const BLACK = [0, 0, 0];
 const WHITE = [255, 255, 255];
 
 // Mirrors app/globals.css and the app shell (app/(app)/layout.tsx, sidebar, bottom nav): the photo
-// sits under a background-coloured scrim (80% light, 82% dark); cards are 80%-opaque surface over
-// that, and nav bars 85% of that surface again.
+// sits under a background-coloured scrim (80% light, 82% dark); cards are solid surface, and nav bars
+// 85% surface over the page.
 // Worst case photo pixel: black under the light scrim, white under the dark one.
 describe("themed app contrast over the full-screen photo", () => {
   it("text and secondary text stay at 4.5:1 or more in every world, light and dark", () => {
@@ -167,7 +167,7 @@ describe("themed app contrast over the full-screen photo", () => {
       const { tint } = THEMES[w];
       for (const m of modes) {
         const page = over(mix(m.bg, m.bgPct, tint), m.scrim, m.photo);
-        const card = over(mix(m.surface, m.surfacePct, tint), 0.8, page);
+        const card = mix(m.surface, m.surfacePct, tint);
         const nav = over(card, 0.85, page);
         for (const fg of m.text)
           for (const bg of [page, card, nav])
