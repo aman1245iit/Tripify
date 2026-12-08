@@ -12,3 +12,6 @@ export const inputClass = `w-full rounded-md border border-border bg-surface px-
 export const labelClass = "block text-sm font-medium text-text";
 export const errorText = "text-sm font-medium text-danger";
 export const card = "rounded-xl border border-border bg-surface p-5 sm:p-6";
+/** An inline text link; navy in light mode, plain text colour in dark mode (DECISIONS "Colour use"). */
+export const textLink =
+  "font-semibold text-primary underline underline-offset-2 dark:text-text";
