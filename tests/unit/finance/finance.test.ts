@@ -338,6 +338,51 @@ describe("settlement", () => {
     ]);
   });
 
+  it("finds the true minimum where greedy needs an extra payment", () => {
+    // greedy: a<-c 3, b<-d 2, a<-e 1, b<-e 1 = 4 payments; optimum {b,c} + {a,d,e} = 3
+    const nets = { a: 4, b: 3, c: -3, d: -2, e: -2 };
+    const t = suggestTransfers(bal(nets));
+    expect(t).toHaveLength(3);
+    expect(Object.values(apply(nets, t)).every((v) => v === 0)).toBe(true);
+  });
+
+  it("settles independent zero-sum groups separately", () => {
+    // groups {a,d}, {b,e,f}, {c,g}: 7 people, 3 groups -> 4 payments
+    const nets = { a: 7, b: 5, c: 1, d: -7, e: -2, f: -3, g: -1 };
+    const t = suggestTransfers(bal(nets));
+    expect(t).toHaveLength(4);
+    expect(Object.values(apply(nets, t)).every((v) => v === 0)).toBe(true);
+  });
+
+  it("always settles and never needs more payments than n-1", () => {
+    let seed = 7;
+    const rand = () => (seed = (seed * 48271) % 2147483647) % 9;
+    for (let run = 0; run < 300; run++) {
+      const nets: Record<string, number> = {};
+      let rest = 0;
+      for (let i = 0; i < 8; i++) {
+        const v = (rand() - 4) * 100;
+        nets[`u${i}`] = v;
+        rest -= v;
+      }
+      nets.u8 = rest;
+      const t = suggestTransfers(bal(nets));
+      expect(Object.values(apply(nets, t)).every((v) => v === 0)).toBe(true);
+      const nonZero = Object.values(nets).filter((v) => v !== 0).length;
+      expect(t.length).toBeLessThanOrEqual(Math.max(0, nonZero - 1));
+      expect(t.every((x) => x.amount > 0)).toBe(true);
+    }
+  });
+
+  it("falls back to greedy above 16 people with a balance", () => {
+    const nets: Record<string, number> = {};
+    for (let i = 0; i < 20; i++)
+      nets[`p${String(i).padStart(2, "0")}`] = i % 2 ? -50 : 50;
+    const t = suggestTransfers(bal(nets));
+    expect(t).toHaveLength(10);
+    expect(Object.values(apply(nets, t)).every((v) => v === 0)).toBe(true);
+  });
+
   it("rejects balances that do not sum to zero", () => {
     expect(() => suggestTransfers(bal({ a: 100, b: -99 }))).toThrow();
   });
