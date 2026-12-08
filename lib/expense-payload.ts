@@ -118,6 +118,18 @@ export function buildExpensePayload(
       : splitProportional(baseAmount, original);
   const baseOf = new Map(base.map((a) => [a.userId, a.amount]));
   const at = Date.parse(input.occurred_at);
+  const allocations: ExpensePayload["allocations"] = [];
+  for (const a of original) {
+    const baseShare = baseOf.get(a.userId);
+    // Never true: `base` is split over the same people as `original`.
+    if (baseShare === undefined) return fail("Check each person's share.");
+    allocations.push({
+      user_id: a.userId,
+      amount: a.amount,
+      base_amount: baseShare,
+      override: !isEligible(periods, a.userId, at),
+    });
+  }
 
   return {
     ok: true,
@@ -134,13 +146,7 @@ export function buildExpensePayload(
       base_amount: baseAmount,
       split_method: input.split_method,
       status: input.status,
-      allocations: original.map((a) => ({
-        user_id: a.userId,
-        amount: a.amount,
-        // Safe: `base` is split over exactly the same people as `original`.
-        base_amount: baseOf.get(a.userId)!,
-        override: !isEligible(periods, a.userId, at),
-      })),
+      allocations,
     },
   };
 }

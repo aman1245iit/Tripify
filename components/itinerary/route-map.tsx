@@ -246,11 +246,13 @@ export function RouteMap({
       {legs.some((l) => l.kind === "road") && (
         <ul className="space-y-1 text-sm text-text">
           {legs
-            // Road legs always carry minutes (lib/mapbox.ts buildLegs).
-            .filter((l) => l.kind === "road")
+            .filter(
+              (l): l is Leg & { minutes: number } =>
+                l.kind === "road" && l.minutes !== undefined,
+            )
             .map((l) => (
               <li key={`${l.from}-${l.to}`}>
-                {l.from} → {l.to}: about {formatMinutes(l.minutes!)} by road (
+                {l.from} → {l.to}: about {formatMinutes(l.minutes)} by road (
                 {l.km} km)
               </li>
             ))}

@@ -97,8 +97,8 @@ export function GlobeSection({
         className="relative mt-8 h-[70svh] max-h-[760px] min-h-[420px]"
       >
         {status === "waiting" && <GlobePlaceholder />}
-        {status === "load" && !failed && (
-          <DestinationGlobe token={token!} onFail={setFailed} />
+        {status === "load" && token && !failed && (
+          <DestinationGlobe token={token} onFail={setFailed} />
         )}
         {(status === "fallback" || failed) && (
           <div className="relative h-full">

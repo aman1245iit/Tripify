@@ -30,7 +30,7 @@ export function ShareExplanations({
   const paidCount = expenses.filter((e) => e.status === "actual").length;
   const titleOf = new Map(expenses.map((e) => [e.id, e.title]));
   // The moment that explains a reason: first join, or last leave.
-  const when = (userId: string, reason: LeftOutReason) => {
+  const when = (userId: string, reason: LeftOutReason): string | undefined => {
     const mine = periods.filter((p) => p.user_id === userId);
     if (reason === "before_join") return mine.map((p) => p.joined_at).sort()[0];
     if (reason === "after_leave")
@@ -40,6 +40,7 @@ export function ShareExplanations({
           .sort()
           .at(-1) || undefined
       );
+    return undefined; // left out of the split by hand: no moment to show
   };
   const REASON: Record<LeftOutReason, string> = {
     before_join: "from before they joined",

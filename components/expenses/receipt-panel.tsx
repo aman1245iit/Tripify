@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { buttonSecondary, errorText } from "@/components/ui/styles";
-import { apiUpload } from "@/lib/api-client";
+import { apiCall, apiUpload } from "@/lib/api-client";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,.heic";
 
@@ -87,10 +87,8 @@ export function ReceiptPanel({
             confirmLabel="Remove receipt"
             destructive
             onConfirm={async () => {
-              const res = await fetch(url, { method: "DELETE" }).catch(
-                () => null,
-              );
-              if (!res?.ok) return "Couldn't remove the receipt. Try again.";
+              const r = await apiCall(url, "DELETE");
+              if (!r.ok) return r.message;
               router.refresh();
               return null;
             }}

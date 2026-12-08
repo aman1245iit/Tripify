@@ -25,6 +25,9 @@ export const SAMPLE_PEOPLE = {
 } as const;
 export type SamplePerson = keyof typeof SAMPLE_PEOPLE;
 
+/** Neha joins late, on Day 4 at 09:00 UTC (the PRD §12 regression case). */
+export const NEHA_JOINED_AT = at(4, 9);
+
 export const SAMPLE_MEMBERS: (MembershipPeriod & {
   userId: SamplePerson;
 })[] = [
@@ -45,7 +48,7 @@ export const SAMPLE_MEMBERS: (MembershipPeriod & {
   },
   {
     userId: "neha",
-    joinedAt: at(4, 9),
+    joinedAt: NEHA_JOINED_AT,
     leftAt: null,
   },
 ];

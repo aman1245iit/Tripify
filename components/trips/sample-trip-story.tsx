@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { card } from "@/components/ui/styles";
 import {
-  SAMPLE_MEMBERS,
+  NEHA_JOINED_AT,
   SAMPLE_ROUTE_AFTER,
   SAMPLE_ROUTE_BEFORE,
 } from "@/lib/sample-trip";
@@ -25,7 +25,6 @@ function Route({ legs }: { legs: typeof SAMPLE_ROUTE_BEFORE }) {
 
 /** The nine steps of the PRD §12 scenario. */
 export function SampleSteps() {
-  const neha = SAMPLE_MEMBERS.find((m) => m.userId === "neha")!;
   return (
     <ol className="list-decimal space-y-1.5 pl-5 text-sm text-text">
       <li>
@@ -50,7 +49,7 @@ export function SampleSteps() {
       </li>
       <li>
         On Day 4 Neha joins with the link; Tripify records her join time (Day 4,{" "}
-        {new Date(neha.joinedAt).toISOString().slice(11, 16)} UTC).
+        {new Date(NEHA_JOINED_AT).toISOString().slice(11, 16)} UTC).
       </li>
       <li>
         Karan pays {money(120_000)} for a scooter rental on Day 4, split among

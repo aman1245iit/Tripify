@@ -92,12 +92,12 @@ Providers ──> adapters: server/gemini.ts · server/fx.ts · lib/mapbox.ts
 
 ## Quality
 
-| Check                                                                                         | Where | What it covers                                                                                                 |
-| --------------------------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------- |
-| 151 unit tests, coverage gate (≥ 90% lines; currently ~95%, money engine 100%)                | CI    | Money, splits, eligibility, settlement, validation, AI request/response handling, Mapbox adapter               |
-| 48 database tests (pgTAP)                                                                     | CI    | Row-Level Security between trips, full expense/membership scenarios, AI quotas                                 |
-| 30 browser tests (Playwright)                                                                 | Local | Full journeys, late joiner / early leaver, two people editing at once, themes, globe, and the WCAG 2.2 AA scan |
-| Lint, strict type check, Prettier, production build, `npm audit`, secret scan of full history | CI    | Every push and pull request                                                                                    |
+| Check                                                                                         | Where | What it covers                                                                                                  |
+| --------------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------- |
+| 274 unit tests, coverage gate (≥ 90% lines; currently ~99%, money engine 100%)                | CI    | Money, splits, eligibility, settlement, validation, every protected API endpoint, AI handling, security headers |
+| 48 database tests (pgTAP)                                                                     | CI    | Row-Level Security between trips, full expense/membership scenarios, AI quotas                                  |
+| 30 browser tests (Playwright)                                                                 | Local | Full journeys, late joiner / early leaver, two people editing at once, themes, globe, and the WCAG 2.2 AA scan  |
+| Lint, strict type check, Prettier, production build, `npm audit`, secret scan of full history | CI    | Every push and pull request                                                                                     |
 
 Performance targets and measurements are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md)
 ("Performance targets (demo)").
