@@ -211,9 +211,21 @@ describe("suggestions API: output validation and privacy", () => {
     });
     const sent = JSON.stringify(m.generateJson.mock.calls[0][0]);
     expect(sent).toContain(
-      'The traveller asks: \\"\\"\\"Cheaper stays in Jaipur?',
+      'The traveller now asks: \\"\\"\\"Cheaper stays in Jaipur?',
     );
     expect(sent).toContain("Ideas already shown, don't repeat them: Go early.");
+  });
+
+  it("remembers earlier questions in the conversation", async () => {
+    await call({
+      question: "Cheaper ones?",
+      history: ["Hotels in Jaipur?", "Near the fort?"],
+    });
+    const sent = JSON.stringify(m.generateJson.mock.calls[0][0]);
+    expect(sent).toContain("Earlier in this conversation the traveller asked:");
+    expect(sent).toContain("Hotels in Jaipur?");
+    expect(sent).toContain("Near the fort?");
+    expect(sent).toContain("The traveller now asks:");
   });
 
   it("uses the visitor's own date, but not one far from the real date", async () => {
@@ -243,6 +255,7 @@ describe("suggestions API: output validation and privacy", () => {
       { today: "not-a-date" },
       { previous: Array(13).fill("idea") },
       { role: "admin" },
+      { question: "q", history: ["a", "b", "c", "d"] },
     ]) {
       const r = await call(body);
       expect(r.status).toBe(422);

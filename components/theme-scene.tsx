@@ -37,6 +37,8 @@ export function ThemeScene({
   const sky = `linear-gradient(160deg, ${skyFrom}, ${skyTo})`;
   const r = RELIGHT[period];
   return (
+    // The sky gradient is the loading state, so no blur placeholder: the page holds 20 scenes and
+    // their inlined previews were ~40 KB of HTML that barely compresses.
     <div className="absolute inset-0" style={{ backgroundImage: sky }}>
       {photo && (
         <Image
@@ -44,7 +46,6 @@ export function ThemeScene({
           alt=""
           fill
           loading={lazy ? "lazy" : undefined}
-          placeholder="blur"
           sizes={sizes}
           className="object-cover"
           style={relit ? { filter: r.filter } : undefined}

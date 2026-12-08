@@ -2,18 +2,25 @@
 
 import "mapbox-gl/dist/mapbox-gl.css";
 import type {
-  FilterSpecification,
   GeoJSONSource,
   LngLatBounds,
   Map as MapboxMap,
 } from "mapbox-gl/esm";
-import { Globe, Map as MapIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { focusRing } from "@/components/ui/styles";
 import { formatDay, toLocalInput } from "@/lib/dates";
 import { DRAFT_EVENT, latestDraft } from "@/lib/draft-stops";
-import { greatCircle, stopsByDay } from "@/lib/globe";
+import { stopsByDay } from "@/lib/globe";
+import {
+  buildLegs,
+  directions,
+  formatMinutes,
+  lookup,
+  MAX_LOOKUPS,
+  type Leg,
+} from "@/lib/mapbox";
 import type { TravelMode } from "@/lib/validation/itinerary";
+import { addRouteLayers, NONE } from "./route-layers";
+import { RouteMapControls } from "./route-map-controls";
 
 type MapStop = {
   id: string;
@@ -22,52 +29,8 @@ type MapStop = {
   arrival_at: string | null;
   departure_at: string | null;
 };
-type Found = { lng: number; lat: number } | null;
-type Leg = {
-  from: string;
-  to: string;
-  /** List positions of the two stops, for day highlighting. */
-  fromIndex: number;
-  toIndex: number;
-  kind: "road" | "direct" | "flight";
-  minutes?: number;
-  km?: number;
-  line: [number, number][];
-};
 
-const API = "https://api.mapbox.com";
-// Road routing only where the mode travels on roads; others are drawn as straight lines.
-const PROFILE: Partial<Record<TravelMode, string>> = {
-  car: "driving",
-  bus: "driving",
-  bike: "driving", // two-wheeler
-  walk: "walking",
-};
-// shortcut: looks up at most 50 stops per view; page through or store coordinates (permanent geocoding) if trips grow.
-const MAX_LOOKUPS = 50;
-
-const ACCENT = "#16a394";
-const LINE = "#257de0";
 const DIM = 0.35;
-// Nothing matches: no day selected.
-const NONE: FilterSpecification = ["in", ["get", "toIndex"], ["literal", [-1]]];
-
-async function lookup(name: string, token: string): Promise<Found> {
-  const r = await fetch(
-    `${API}/search/geocode/v6/forward?q=${encodeURIComponent(name)}&limit=1&access_token=${token}`,
-  );
-  if (!r.ok) throw new Error("geocode");
-  const j = (await r.json()) as {
-    features?: { geometry?: { coordinates?: [number, number] } }[];
-  };
-  const c = j.features?.[0]?.geometry?.coordinates;
-  return c ? { lng: c[0], lat: c[1] } : null;
-}
-
-const duration = (min: number) =>
-  min < 60
-    ? `${min} min`
-    : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
 
 /**
  * Route map (docs/DECISIONS.md "Map provider"). Stop names are looked up on every view and
@@ -104,54 +67,15 @@ export function RouteMap({
   useEffect(() => {
     let cancelled = false;
     let map: MapboxMap | undefined;
-    let frame = 0;
-
-    async function route(profile: string, a: Found, b: Found) {
-      const r = await fetch(
-        `${API}/directions/v5/mapbox/${profile}/${a!.lng},${a!.lat};${b!.lng},${b!.lat}?geometries=geojson&overview=full&access_token=${token}`,
-      );
-      if (!r.ok) return null;
-      const j = (await r.json()) as {
-        routes?: {
-          duration: number;
-          distance: number;
-          geometry: { coordinates: [number, number][] };
-        }[];
-      };
-      return j.routes?.[0] ?? null;
-    }
+    let stopAnimation = () => {};
 
     (async () => {
       try {
         const list = stops.slice(0, MAX_LOOKUPS);
         const found = await Promise.all(list.map((s) => lookup(s.name, token)));
-        const legsOut: Leg[] = [];
-        for (let i = 0; i < list.length - 1; i++) {
-          const a = found[i],
-            b = found[i + 1];
-          if (!a || !b) continue;
-          const mode = list[i].modeToNext;
-          const profile = mode ? PROFILE[mode] : undefined;
-          const r = profile ? await route(profile, a, b) : null;
-          const flight = mode === "flight";
-          legsOut.push({
-            from: list[i].name,
-            to: list[i + 1].name,
-            fromIndex: i,
-            toIndex: i + 1,
-            kind: r ? "road" : flight ? "flight" : "direct",
-            minutes: r ? Math.round(r.duration / 60) : undefined,
-            km: r ? Math.round(r.distance / 1000) : undefined,
-            line: r
-              ? r.geometry.coordinates
-              : flight
-                ? greatCircle([a.lng, a.lat], [b.lng, b.lat])
-                : [
-                    [a.lng, a.lat],
-                    [b.lng, b.lat],
-                  ],
-          });
-        }
+        const legsOut = await buildLegs(list, found, (profile, a, b) =>
+          directions(profile, a, b, token),
+        );
         if (cancelled || !box.current) return;
         setLegs(legsOut);
         setMissing(list.filter((_, i) => !found[i]).map((s) => s.name));
@@ -182,108 +106,8 @@ export function RouteMap({
           markers.current[p.n - 1] = dot;
           new Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(m);
         }
-        const feature = (l: Leg) => ({
-          type: "Feature" as const,
-          properties: { kind: l.kind, toIndex: l.toIndex },
-          geometry: { type: "LineString" as const, coordinates: l.line },
-        });
-        const animate =
-          legsOut.some((l) => l.kind === "flight") &&
-          !matchMedia("(prefers-reduced-motion: reduce)").matches;
         m.on("load", () => {
-          m.addSource("route", {
-            type: "geojson",
-            // Needed for line-trim-offset (the flight "draw" animation).
-            lineMetrics: true,
-            data: { type: "FeatureCollection", features: legsOut.map(feature) },
-          });
-          const kind = (k: Leg["kind"]): FilterSpecification => [
-            "==",
-            ["get", "kind"],
-            k,
-          ];
-          m.addLayer({
-            id: "highlight",
-            type: "line",
-            source: "route",
-            filter: NONE,
-            paint: {
-              "line-color": ACCENT,
-              "line-width": 9,
-              "line-opacity": 0.55,
-            },
-          });
-          m.addLayer({
-            id: "road",
-            type: "line",
-            source: "route",
-            filter: kind("road"),
-            paint: { "line-color": LINE, "line-width": 3 },
-          });
-          m.addLayer({
-            id: "direct",
-            type: "line",
-            source: "route",
-            filter: kind("direct"),
-            paint: {
-              "line-color": LINE,
-              "line-width": 2,
-              "line-dasharray": [2, 2],
-            },
-          });
-          m.addLayer({
-            id: "flight",
-            type: "line",
-            source: "route",
-            filter: kind("flight"),
-            paint: {
-              "line-color": LINE,
-              "line-width": 2.5,
-              "line-trim-offset": animate ? [0, 1] : [0, 0],
-            },
-          });
-          // AI draft (not saved): dashed teal line on from the last stop, filled by the effect below.
-          m.addSource("draft", {
-            type: "geojson",
-            data: { type: "FeatureCollection", features: [] },
-          });
-          m.addLayer({
-            id: "draft",
-            type: "line",
-            source: "draft",
-            filter: ["==", ["geometry-type"], "LineString"],
-            paint: {
-              "line-color": ACCENT,
-              "line-width": 2.5,
-              "line-dasharray": [1.5, 1.5],
-            },
-          });
-          m.addLayer({
-            id: "draft-points",
-            type: "circle",
-            source: "draft",
-            filter: ["==", ["geometry-type"], "Point"],
-            paint: {
-              "circle-radius": 5,
-              "circle-color": "#ffffff",
-              "circle-stroke-color": ACCENT,
-              "circle-stroke-width": 2.5,
-            },
-          });
-          // One-time draw of the flight arcs (skipped under reduced motion).
-          if (animate) {
-            const start = performance.now();
-            const tick = (now: number) => {
-              const p = Math.min(1, (now - start) / 1500);
-              m.setPaintProperty(
-                "flight",
-                "line-trim-offset",
-                p < 1 ? [p, 1] : [0, 0],
-              );
-              if (p < 1) frame = requestAnimationFrame(tick);
-            };
-            frame = requestAnimationFrame(tick);
-          }
+          stopAnimation = addRouteLayers(m, legsOut);
           setReady(true);
         });
         if (points.length > 1) {
@@ -299,7 +123,7 @@ export function RouteMap({
 
     return () => {
       cancelled = true;
-      cancelAnimationFrame(frame);
+      stopAnimation();
       map?.remove();
       mapRef.current = null;
       bounds.current = null;
@@ -398,62 +222,15 @@ export function RouteMap({
     );
 
   const picked = days.find((d) => d.day === day);
-  const toggle = (on: boolean) =>
-    `inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${focusRing} ${
-      on
-        ? "bg-primary text-white"
-        : "border border-border bg-surface text-text hover:bg-background"
-    }`;
-
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Map view" className="flex gap-1">
-          <button
-            type="button"
-            aria-pressed={view === "map"}
-            onClick={() => setView("map")}
-            className={toggle(view === "map")}
-          >
-            <MapIcon className="size-4" aria-hidden="true" /> Map
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === "globe"}
-            onClick={() => setView("globe")}
-            className={toggle(view === "globe")}
-          >
-            <Globe className="size-4" aria-hidden="true" /> Globe
-          </button>
-        </div>
-        {days.length > 1 && (
-          <div
-            role="group"
-            aria-label="Highlight one day on the map"
-            className="flex flex-wrap gap-1"
-          >
-            <button
-              type="button"
-              aria-pressed={day === null}
-              onClick={() => setDay(null)}
-              className={toggle(day === null)}
-            >
-              All days
-            </button>
-            {days.map((d, i) => (
-              <button
-                key={d.day}
-                type="button"
-                aria-pressed={day === d.day}
-                onClick={() => setDay(d.day)}
-                className={toggle(day === d.day)}
-              >
-                Day {i + 1} · {formatDay(d.day)}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <RouteMapControls
+        view={view}
+        onView={setView}
+        days={days}
+        day={day}
+        onDay={setDay}
+      />
       <p aria-live="polite" className="sr-only">
         {picked
           ? `${formatDay(picked.day)}: ${picked.stops.map((i) => stops[i].name).join(", ")}.`
@@ -471,8 +248,8 @@ export function RouteMap({
             .filter((l) => l.kind === "road")
             .map((l) => (
               <li key={`${l.from}-${l.to}`}>
-                {l.from} → {l.to}: about {duration(l.minutes!)} by road ({l.km}{" "}
-                km)
+                {l.from} → {l.to}: about {formatMinutes(l.minutes!)} by road (
+                {l.km} km)
               </li>
             ))}
         </ul>

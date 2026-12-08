@@ -1,5 +1,7 @@
 # Tripify — Project Documentation Pack
 
+> **Historical note:** this is the README of the documentation pack the app was built from (before any code existed). For the app itself — features, how to run it and test it — see the [main README](../README.md). Decisions made since are in [`DECISIONS.md`](DECISIONS.md).
+
 This folder contains the ten approved Tripify project documents and this handoff README.
 
 ## Important provenance note

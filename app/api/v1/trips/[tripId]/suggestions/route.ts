@@ -39,7 +39,7 @@ export async function POST(
   );
   if (!body.success)
     return apiError(422, "validation_failed", firstIssue(body.error));
-  const { question, previous = [] } = body.data;
+  const { question, previous = [], history = [] } = body.data;
 
   const supabase = await createClient();
   const { data: allowed, error } = await supabase.rpc("consume_ai_quota", {
@@ -83,7 +83,12 @@ Planned stops:
 ${route || "(none yet)"}
 ${
   question
-    ? `The traveller asks: """${question}"""
+    ? `${
+        history.length
+          ? `Earlier in this conversation the traveller asked: ${history.map((h) => `"""${h}"""`).join(", ")}.
+`
+          : ""
+      }The traveller now asks: """${question}"""
 Answer that question first: make the first suggestion the direct answer, then add related ideas. Only draft new stops if the question is about places to go.`
     : `Suggest up to 5 practical ideas: worthwhile stops or sights along this route, timing or transport tips, and anything that looks rushed. Be specific to these places.
 Also draft up to 5 new stops that fit this route, in travel order, not already planned.`

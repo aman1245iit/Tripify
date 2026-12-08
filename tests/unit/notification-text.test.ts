@@ -38,4 +38,15 @@ describe("notificationText", () => {
       "Aman reopened the trip.",
     );
   });
+
+  it("words the remaining events, and payments without details", () => {
+    const say = (kind: Parameters<typeof notificationText>[0]["kind"]) =>
+      notificationText({ kind, actor: "Ravi", expense: "Cab" });
+    expect(say("expense_updated")).toBe("Ravi changed “Cab”.");
+    expect(say("expense_restored")).toBe("Ravi restored “Cab”.");
+    expect(say("member_left")).toBe("Ravi left the trip.");
+    expect(say("trip_closed")).toBe("Ravi closed the trip.");
+    expect(say("payment_recorded")).toBe("Ravi recorded a payment.");
+    expect(say("payment_undone")).toBe("Ravi undid a payment.");
+  });
 });

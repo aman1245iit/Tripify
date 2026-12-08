@@ -27,6 +27,8 @@ export const suggestionsRequestSchema = z.strictObject({
     .max(300, "Keep the question under 300 characters.")
     .optional(),
   previous: z.array(z.string().trim().min(1).max(100)).max(12).optional(),
+  // Earlier questions in this conversation (oldest first), so follow-ups like "cheaper ones?" make sense.
+  history: z.array(z.string().trim().min(1).max(300)).max(3).optional(),
 });
 
 // Advisory travel ideas (UX_FLOWS §14). Untrusted model output: validated, shown as plain text, never stored.

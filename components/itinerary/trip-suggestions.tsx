@@ -36,7 +36,8 @@ export function TripSuggestions({
   const [pending, setPending] = useState(false);
   const [adding, setAdding] = useState(false);
   const [question, setQuestion] = useState("");
-  const [asked, setAsked] = useState<string | null>(null);
+  // Questions asked so far in this conversation, oldest first (the assistant gets the last 3).
+  const [asked, setAsked] = useState<string[]>([]);
 
   // Show the unsaved draft on the route map as a dashed line (proposal §4E step 4).
   useEffect(() => {
@@ -57,7 +58,7 @@ export function TripSuggestions({
       "POST",
       {
         today,
-        ...(q ? { question: q } : {}),
+        ...(q ? { question: q, history: asked.slice(-3) } : {}),
         previous: (items ?? []).map((s) => s.title.slice(0, 100)).slice(0, 12),
       },
     );
@@ -66,7 +67,8 @@ export function TripSuggestions({
     setItems(r.data.suggestions);
     setDraft(r.data.draft ?? []);
     setChosen(new Set());
-    setAsked(q ?? null);
+    // Fresh ideas start a new conversation; a follow-up continues it.
+    setAsked((a) => (q ? [...a, q] : []));
     if (q) setQuestion("");
   }
 
@@ -192,9 +194,10 @@ export function TripSuggestions({
       )}
       {items && (
         <div role="status">
-          {asked && (
+          {asked.length > 0 && (
             <p className="mb-2 text-sm text-text-secondary">
-              You asked: <span className="text-text">{asked}</span>
+              {asked.length > 1 ? "Your questions: " : "You asked: "}
+              <span className="text-text">{asked.join(" → ")}</span>
             </p>
           )}
           {items.length === 0 ? (
