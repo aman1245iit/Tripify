@@ -11,8 +11,9 @@ import { getProfile } from "@/server/profile";
 
 /**
  * Signed-in app shell: desktop sidebar, mobile bottom nav (docs/DESIGN_SYSTEM.md §6), over one
- * full-screen backdrop of the active theme and time of day (DECISIONS "Theme across the app"). The
- * scrim strength is what keeps every text token at 4.5:1 over any photo (tests/unit/themes.test.ts).
+ * full-screen backdrop of the active theme and time of day (DECISIONS "Theme across the app"), with
+ * no scrim: card opacity keeps 4.5:1 on cards (tests/unit/themes.test.ts), a halo in globals.css
+ * keeps text on the bare photo readable.
  */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -22,7 +23,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         className="pointer-events-none fixed inset-0 -z-10 print:hidden"
       >
         <ThemeBackdrop />
-        <div className="absolute inset-0 bg-background/80 dark:bg-background/82" />
       </div>
       <a
         href="#main"

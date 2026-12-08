@@ -16,7 +16,7 @@ export function Sidebar({ badge }: { badge?: ReactNode }) {
   const collapsed = usePref("sidebar") === "collapsed";
 
   return (
-    <aside className="print:hidden sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface/85 backdrop-blur-md transition-[width] md:flex collapsed:w-[4.5rem]">
+    <aside className="print:hidden sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface backdrop-blur-md transition-[width] md:flex collapsed:w-[4.5rem]">
       <div className="flex h-16 items-center px-5 collapsed:justify-center collapsed:px-0">
         <span className="text-xl font-bold text-primary dark:text-text">
           T<span className="collapsed:hidden">rip</span>
