@@ -99,7 +99,8 @@ export function AuthForm({
       if (error) throw error;
       // A disabled or misconfigured provider answers 400 JSON instead of redirecting to Google; don't strand the user on it.
       const probe = await fetch(data.url, { redirect: "manual" });
-      if (probe.type !== "opaqueredirect") throw new Error(String(probe.status));
+      if (probe.type !== "opaqueredirect")
+        throw new Error(String(probe.status));
       window.location.assign(data.url);
       // The browser navigates to Google; keep the pending state.
     } catch {

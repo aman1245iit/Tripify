@@ -1,1 +1,4 @@
 docs/
+# Tool-owned: Next.js rewrites tsconfig.json on build; the Supabase CLI reads config.jsonc.
+tsconfig.json
+supabase/config.jsonc
