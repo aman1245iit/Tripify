@@ -17,7 +17,10 @@ export default function LoginPage() {
         </p>
       </header>
       <Suspense>
-        <AuthForm mode="login" />
+        <AuthForm
+          mode="login"
+          googleClientId={process.env.GOOGLE_CLIENT_ID}
+        />
       </Suspense>
     </>
   );

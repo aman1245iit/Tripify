@@ -9,13 +9,17 @@ const supabaseSrc = supabase
   : "";
 
 // shortcut: 'unsafe-inline' scripts (Next.js inline scripts + prefs script); move to nonces if pages go fully dynamic.
+// Google Identity Services: sign-in button, popup and FedCM on the login/signup pages.
+const gsi = "https://accounts.google.com/gsi/";
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${gsi}client`,
+  `style-src 'self' 'unsafe-inline' ${gsi}style`,
   `img-src 'self' blob: data: https://api.mapbox.com ${supabase?.origin ?? ""}`,
   "font-src 'self'",
-  `connect-src 'self' ${supabaseSrc} https://api.mapbox.com https://*.tiles.mapbox.com https://events.mapbox.com`,
+  `connect-src 'self' ${supabaseSrc} https://api.mapbox.com https://*.tiles.mapbox.com https://events.mapbox.com ${gsi}`,
+  `frame-src ${gsi}`,
   "worker-src 'self' blob:",
   "child-src blob:",
   "object-src 'none'",

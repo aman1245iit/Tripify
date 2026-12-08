@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { AuthError } from "@supabase/supabase-js";
 import { safeNext } from "@/lib/safe-next";
+import { GoogleSignIn } from "./google-sign-in";
 
 // Loaded on submit, so prefetching /login from /welcome does not download Supabase (~69 KB).
 const supabaseAuth = async () =>
@@ -36,7 +37,13 @@ function message(mode: Mode, err: AuthError | null | unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({
+  mode,
+  googleClientId,
+}: {
+  mode: Mode;
+  googleClientId?: string;
+}) {
   const params = useSearchParams();
   const callbackError = params.get("error");
   const next = safeNext(params.get("next"));
@@ -101,6 +108,21 @@ export function AuthForm({ mode }: { mode: Mode }) {
     }
   }
 
+  async function onGoogleToken(token: string, nonce: string) {
+    setPending(true);
+    setError(null);
+    try {
+      const { error } = await (
+        await supabaseAuth()
+      ).signInWithIdToken({ provider: "google", token, nonce });
+      if (error) throw error;
+      window.location.assign(next);
+    } catch {
+      setError("Google sign-in failed. Please try again or use email.");
+      setPending(false);
+    }
+  }
+
   if (checkEmail) {
     return (
       <p role="status" className="text-ivory/90">
@@ -113,14 +135,21 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const isLogin = mode === "login";
   return (
     <div className="space-y-5">
-      <button
-        type="button"
-        onClick={onGoogle}
-        disabled={pending}
-        className={`${button} border border-ivory/40 text-ivory hover:bg-ivory/10`}
-      >
-        Continue with Google
-      </button>
+      <GoogleSignIn
+        clientId={googleClientId}
+        label={isLogin ? "signin_with" : "signup_with"}
+        onToken={onGoogleToken}
+        fallback={
+          <button
+            type="button"
+            onClick={onGoogle}
+            disabled={pending}
+            className={`${button} border border-ivory/40 text-ivory hover:bg-ivory/10`}
+          >
+            Continue with Google
+          </button>
+        }
+      />
 
       <div className="flex items-center gap-3 text-sm text-ivory/70">
         <span className="h-px flex-1 bg-ivory/15" />

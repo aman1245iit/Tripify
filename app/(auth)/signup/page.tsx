@@ -19,7 +19,10 @@ export default function SignupPage() {
         </p>
       </header>
       <Suspense>
-        <AuthForm mode="signup" />
+        <AuthForm
+          mode="signup"
+          googleClientId={process.env.GOOGLE_CLIENT_ID}
+        />
       </Suspense>
     </>
   );
