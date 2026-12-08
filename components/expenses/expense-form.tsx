@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   buttonPrimary,
   buttonSecondary,
@@ -9,9 +9,7 @@ import {
   inputClass,
   labelClass,
 } from "@/components/ui/styles";
-import { apiCall, apiUpload } from "@/lib/api-client";
 import type { CurrencyOption } from "@/lib/currencies";
-import { formatDay, toLocalInput } from "@/lib/dates";
 import { buildExpensePayload } from "@/lib/expense-payload";
 import {
   defaultParticipants,
@@ -20,17 +18,20 @@ import {
 } from "@/lib/finance/eligibility";
 import { toDecimal } from "@/lib/finance/money";
 import {
-  EXPENSE_CATEGORIES,
   expenseInputSchema,
   type ExpenseCategory,
 } from "@/lib/validation/expense";
 import type { ReceiptScan } from "@/lib/validation/receipt-scan";
 import type { ExpenseDetail } from "@/server/expenses";
 import { ExchangeRateField } from "./exchange-rate-field";
+import { ExpenseDetailsFields } from "./expense-details-fields";
+import { PayerField } from "./payer-field";
 import { ReceiptScanField } from "./receipt-scan-field";
+import { saveExpense } from "./save-expense";
 import { SplitField } from "./split-field";
+import { StatusField } from "./status-field";
+import { useReferenceRate } from "./use-reference-rate";
 
-const noop = () => () => {};
 type Member = { id: string; name: string };
 
 /**
@@ -64,11 +65,6 @@ export function ExpenseForm({
   markActual?: boolean;
 }) {
   const router = useRouter();
-  const hydrated = useSyncExternalStore(
-    noop,
-    () => true,
-    () => false,
-  );
   const requestId = useRef<string | null>(null);
 
   const [title, setTitle] = useState(expense?.title ?? "");
@@ -82,9 +78,7 @@ export function ExpenseForm({
   const [amount, setAmount] = useState(
     expense ? toDecimal(expense.amount, expense.currency) : "",
   );
-  const [fxRate, setFxRate] = useState(expense?.fx_rate ?? "");
-  const [rateNote, setRateNote] = useState<string | null>(null);
-  const [rateBusy, setRateBusy] = useState(false);
+  const fx = useReferenceRate(baseCurrency, expense?.fx_rate ?? "");
   const receiptFile = useRef<File | null>(null);
   const [split, setSplit] = useState<"equal" | "exact">(
     expense?.split_method ?? "equal",
@@ -122,23 +116,6 @@ export function ExpenseForm({
   const canInclude = (id: string) => eligible(id) || isAdmin || kept.has(id);
   const foreign = currency !== baseCurrency;
 
-  // Pre-fill a reference rate (docs/DECISIONS.md "FX provider"); the person can still change it.
-  async function fillRate(cur: string, when = occurredAt) {
-    setRateBusy(true);
-    setRateNote(null);
-    const day = new Date(when).toISOString().slice(0, 10);
-    const r = await apiCall<{ rate: string; date: string }>(
-      `/api/v1/fx?from=${cur}&to=${baseCurrency}&date=${day}`,
-      "GET",
-    );
-    setRateBusy(false);
-    if (!r.ok) return setRateNote(r.message);
-    setFxRate(r.data.rate);
-    setRateNote(
-      `Reference rate for ${formatDay(r.data.date)}. Change it if you paid a different rate.`,
-    );
-  }
-
   const input = {
     title,
     notes,
@@ -147,7 +124,7 @@ export function ExpenseForm({
     payer_id: payerId,
     amount: amount.trim(),
     currency,
-    fx_rate: foreign ? fxRate.trim() || null : null,
+    fx_rate: foreign ? fx.rate.trim() || null : null,
     split_method: split,
     status,
     participants: members
@@ -195,9 +172,7 @@ export function ExpenseForm({
     if (d.amount) setAmount(d.amount);
     if (d.currency && currencies.some((c) => c.code === d.currency)) {
       setCurrency(d.currency);
-      setFxRate("");
-      setRateNote(null);
-      if (d.currency !== baseCurrency) void fillRate(d.currency, when);
+      fx.switchCurrency(d.currency, when);
     }
   }
 
@@ -217,48 +192,24 @@ export function ExpenseForm({
 
     setError(null);
     setPending(true);
-    requestId.current ??= crypto.randomUUID(); // same ID on retry = no duplicate expense
-    const r = expense
-      ? await apiCall<{ version: number }>(
-          `/api/v1/expenses/${expense.id}`,
-          "PATCH",
-          {
-            ...full.data,
-            version: baseVersion,
-          },
-        )
-      : await apiCall<{ id: string }>(
-          `/api/v1/trips/${tripId}/expenses`,
-          "POST",
-          {
-            ...full.data,
-            request_id: requestId.current,
-          },
-        );
+    requestId.current ??= crypto.randomUUID();
+    const r = await saveExpense({
+      tripId,
+      expenseId: expense?.id,
+      baseVersion,
+      requestId: requestId.current,
+      data: full.data,
+      receipt: receiptFile.current,
+    });
     if (!r.ok) {
       setPending(false);
       return setError(r.message);
     }
-    const id = expense ? expense.id : (r.data as { id: string }).id;
-    if (receiptFile.current) {
-      const up = await apiUpload(
-        `/api/v1/expenses/${id}/receipt`,
-        receiptFile.current,
-      );
-      if (!up.ok) {
-        // Saving again is safe: the same request ID returns this expense instead of a duplicate.
-        setPending(false);
-        return setError(
-          `The expense was saved, but the receipt couldn't be attached: ${up.message} Press save again to retry.`,
-        );
-      }
-      receiptFile.current = null;
-    }
-    router.push(`/trips/${tripId}/expenses/${id}`);
+    receiptFile.current = null;
+    router.push(`/trips/${tripId}/expenses/${r.id}`);
     router.refresh();
   }
 
-  const radio = "size-4 accent-primary";
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       {canScan && !expense && (
@@ -283,117 +234,42 @@ export function ExpenseForm({
         />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <label htmlFor="amount" className={labelClass}>
-            Amount
-          </label>
-          <input
-            id="amount"
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-            placeholder="0.00"
-            className={`${inputClass} tabular-nums`}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="currency" className={labelClass}>
-            Currency
-          </label>
-          <select
-            id="currency"
-            value={currency}
-            onChange={(e) => {
-              const next = e.target.value;
-              setCurrency(next);
-              setFxRate("");
-              setRateNote(null);
-              if (next !== baseCurrency) void fillRate(next);
-            }}
-            className={inputClass}
-          >
-            {currencies.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} — {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
+      <ExpenseDetailsFields
+        amount={amount}
+        onAmount={setAmount}
+        currency={currency}
+        currencies={currencies}
+        onCurrency={(next) => {
+          setCurrency(next);
+          fx.switchCurrency(next, occurredAt);
+        }}
+        category={category}
+        onCategory={setCategory}
+        occurredAt={occurredAt}
+        onTime={changeTime}
+      >
         {foreign && (
           <ExchangeRateField
             currency={currency}
             baseCurrency={baseCurrency}
-            value={fxRate}
-            onChange={setFxRate}
-            note={rateNote}
-            busy={rateBusy}
-            onFetch={() => fillRate(currency)}
+            value={fx.rate}
+            onChange={fx.setRate}
+            note={fx.note}
+            busy={fx.busy}
+            onFetch={() => fx.fetchRate(currency, occurredAt)}
           />
         )}
-        <div className="space-y-1.5">
-          <label htmlFor="category" className={labelClass}>
-            Category
-          </label>
-          <select
-            id="category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-            className={inputClass}
-          >
-            {Object.entries(EXPENSE_CATEGORIES).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="occurred_at" className={labelClass}>
-            Date and time
-          </label>
-          <input
-            id="occurred_at"
-            type="datetime-local"
-            required
-            value={hydrated ? toLocalInput(occurredAt) : ""}
-            onChange={(e) => changeTime(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-      </div>
+      </ExpenseDetailsFields>
 
-      <div className="space-y-1.5">
-        <label htmlFor="payer" className={labelClass}>
-          Paid by
-        </label>
-        <select
-          id="payer"
-          value={payerId}
-          onChange={(e) => setPayerId(e.target.value)}
-          className={`${inputClass} sm:max-w-sm`}
-        >
-          {members.map((m) => (
-            <option
-              key={m.id}
-              value={m.id}
-              disabled={!canInclude(m.id) && m.id !== payerId}
-            >
-              {m.name}
-              {m.id === userId ? " (you)" : ""}
-              {eligible(m.id) ? "" : " — not on the trip then"}
-            </option>
-          ))}
-        </select>
-        {!eligible(payerId) && (
-          <p className="text-sm text-text-secondary">
-            {isAdmin
-              ? "They weren't on the trip at this time. Saving records this as an Admin override."
-              : "They weren't on the trip at this time."}
-          </p>
-        )}
-      </div>
+      <PayerField
+        members={members}
+        userId={userId}
+        isAdmin={isAdmin}
+        value={payerId}
+        onChange={setPayerId}
+        eligible={eligible}
+        canInclude={canInclude}
+      />
 
       <SplitField
         members={members}
@@ -412,34 +288,11 @@ export function ExpenseForm({
         preview={preview}
       />
 
-      <fieldset className="space-y-2">
-        <legend className={labelClass}>Status</legend>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-text">
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="radio"
-              name="status"
-              className={radio}
-              checked={status === "actual"}
-              onChange={() => setStatus("actual")}
-            />
-            Paid (counts in balances)
-          </label>
-          <label
-            className={`inline-flex items-center gap-2 ${expense?.status === "actual" ? "opacity-60" : ""}`}
-          >
-            <input
-              type="radio"
-              name="status"
-              className={radio}
-              checked={status === "planned"}
-              disabled={expense?.status === "actual"}
-              onChange={() => setStatus("planned")}
-            />
-            Planned (not counted yet)
-          </label>
-        </div>
-      </fieldset>
+      <StatusField
+        value={status}
+        onChange={setStatus}
+        lockedActual={expense?.status === "actual"}
+      />
 
       <div className="space-y-1.5">
         <label htmlFor="notes" className={labelClass}>
