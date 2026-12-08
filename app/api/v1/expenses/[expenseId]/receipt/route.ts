@@ -1,36 +1,43 @@
-import { apiError, dbError, requireUserId } from "@/lib/api";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  apiError,
+  dbError,
+  invalid,
+  noContent,
+  notFound,
+  signedInClient,
+} from "@/lib/api";
 import { bodyTooLarge, readReceipt } from "@/lib/receipt-file";
-import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/trip";
 
 const BUCKET = "receipts";
 type Ctx = RouteContext<"/api/v1/expenses/[expenseId]/receipt">;
 
-async function start(ctx: Ctx) {
+/** Valid expense id and a signed-in caller, or the 404/401 response to return. */
+async function start(
+  ctx: Ctx,
+): Promise<{ supabase: SupabaseClient; expenseId: string } | Response> {
   const { expenseId } = await ctx.params;
-  if (!uuidSchema.safeParse(expenseId).success) return null;
-  const supabase = await createClient();
-  if (!(await requireUserId(supabase)))
-    return { supabase, expenseId, unauth: true };
-  return { supabase, expenseId, unauth: false };
+  if (!uuidSchema.safeParse(expenseId).success) return notFound();
+  const supabase = await signedInClient();
+  if (supabase instanceof Response) return supabase;
+  return { supabase, expenseId };
 }
 
 /** View: a short-lived private link to the receipt (current and former members). */
 export async function GET(_request: Request, ctx: Ctx) {
   const s = await start(ctx);
-  if (!s) return apiError(404, "not_found", "That item no longer exists.");
-  if (s.unauth) return apiError(401, "unauthenticated", "Please log in again.");
+  if (s instanceof Response) return s;
   const { data } = await s.supabase
     .from("expense_receipts")
     .select("path")
     .eq("expense_id", s.expenseId)
     .maybeSingle();
-  if (!data) return apiError(404, "not_found", "No receipt for this expense.");
+  if (!data) return notFound("No receipt for this expense.");
   const { data: signed, error } = await s.supabase.storage
     .from(BUCKET)
     .createSignedUrl(data.path, 60);
-  if (error || !signed)
-    return apiError(404, "not_found", "No receipt for this expense.");
+  if (error || !signed) return notFound("No receipt for this expense.");
   return new Response(null, {
     status: 302,
     headers: {
@@ -43,8 +50,7 @@ export async function GET(_request: Request, ctx: Ctx) {
 /** Attach or replace (payer or Admin; checked by Storage policies and set_receipt). */
 export async function POST(request: Request, ctx: Ctx) {
   const s = await start(ctx);
-  if (!s) return apiError(404, "not_found", "That item no longer exists.");
-  if (s.unauth) return apiError(401, "unauthenticated", "Please log in again.");
+  if (s instanceof Response) return s;
   if (bodyTooLarge(request))
     return apiError(
       413,
@@ -52,17 +58,16 @@ export async function POST(request: Request, ctx: Ctx) {
       "The photo must be 5 MB or smaller.",
     );
   const form = await request.formData().catch(() => null);
-  if (!form)
-    return apiError(422, "validation_failed", "Choose a photo of the receipt.");
+  if (!form) return invalid("Choose a photo of the receipt.");
   const file = await readReceipt(form);
-  if (!file.ok) return apiError(422, "validation_failed", file.message);
+  if (!file.ok) return invalid(file.message);
 
   const { data: e } = await s.supabase
     .from("expenses")
     .select("trip_id, trip:trips(status)")
     .eq("id", s.expenseId)
     .maybeSingle<{ trip_id: string; trip: { status: string } | null }>();
-  if (!e) return apiError(404, "not_found", "That item no longer exists.");
+  if (!e) return notFound();
   if (e.trip?.status === "closed")
     return apiError(
       409,
@@ -91,19 +96,20 @@ export async function POST(request: Request, ctx: Ctx) {
     await s.supabase.storage.from(BUCKET).remove([path]);
     return dbError(error);
   }
-  if (old) await s.supabase.storage.from(BUCKET).remove([old as string]);
-  return new Response(null, { status: 204 });
+  if (typeof old === "string")
+    await s.supabase.storage.from(BUCKET).remove([old]);
+  return noContent();
 }
 
 /** Remove (payer or Admin). */
 export async function DELETE(_request: Request, ctx: Ctx) {
   const s = await start(ctx);
-  if (!s) return apiError(404, "not_found", "That item no longer exists.");
-  if (s.unauth) return apiError(401, "unauthenticated", "Please log in again.");
+  if (s instanceof Response) return s;
   const { data: path, error } = await s.supabase.rpc("remove_receipt", {
     p_expense_id: s.expenseId,
   });
   if (error) return dbError(error);
-  await s.supabase.storage.from(BUCKET).remove([path as string]);
-  return new Response(null, { status: 204 });
+  if (typeof path === "string")
+    await s.supabase.storage.from(BUCKET).remove([path]);
+  return noContent();
 }

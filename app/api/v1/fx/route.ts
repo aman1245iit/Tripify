@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { apiError, requireUserId } from "@/lib/api";
-import { createClient } from "@/lib/supabase/server";
+import { apiError, invalid, signedInClient } from "@/lib/api";
 import { referenceRate } from "@/server/fx";
 
 const query = z.object({
@@ -11,14 +10,13 @@ const query = z.object({
 
 /** GET ?from=USD&to=INR&date=2026-01-02 -> { rate, date } (signed-in users only, so it isn't an open proxy). */
 export async function GET(request: Request) {
-  const supabase = await createClient();
-  if (!(await requireUserId(supabase)))
-    return apiError(401, "unauthenticated", "Please log in again.");
+  const supabase = await signedInClient();
+  if (supabase instanceof Response) return supabase;
   const p = query.safeParse(
     Object.fromEntries(new URL(request.url).searchParams),
   );
   if (!p.success || p.data.from === p.data.to)
-    return apiError(422, "validation_failed", "Invalid currency or date.");
+    return invalid("Invalid currency or date.");
   // Future dates have no rate; use the latest one instead.
   const today = new Date().toISOString().slice(0, 10);
   const date = p.data.date > today ? today : p.data.date;

@@ -137,6 +137,7 @@ export function buildExpensePayload(
       allocations: original.map((a) => ({
         user_id: a.userId,
         amount: a.amount,
+        // Safe: `base` is split over exactly the same people as `original`.
         base_amount: baseOf.get(a.userId)!,
         override: !isEligible(periods, a.userId, at),
       })),

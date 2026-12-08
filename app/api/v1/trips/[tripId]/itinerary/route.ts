@@ -1,5 +1,12 @@
-import { apiError, dbError, readJson, requireUserId } from "@/lib/api";
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { z } from "zod";
+import {
+  dbError,
+  invalid,
+  notFound,
+  readJson,
+  signedInClient,
+} from "@/lib/api";
 import { itineraryChangeSchema } from "@/lib/validation/itinerary";
 import { firstIssue, uuidSchema } from "@/lib/validation/trip";
 
@@ -13,48 +20,55 @@ export async function POST(
   ctx: RouteContext<"/api/v1/trips/[tripId]/itinerary">,
 ) {
   const { tripId } = await ctx.params;
-  if (!uuidSchema.safeParse(tripId).success)
-    return apiError(404, "not_found", "Trip not found.");
-  const supabase = await createClient();
-  if (!(await requireUserId(supabase)))
-    return apiError(401, "unauthenticated", "Please log in again.");
+  if (!uuidSchema.safeParse(tripId).success) return notFound("Trip not found.");
+  const supabase = await signedInClient();
+  if (supabase instanceof Response) return supabase;
 
   const parsed = itineraryChangeSchema.safeParse(await readJson(request));
-  if (!parsed.success)
-    return apiError(422, "validation_failed", firstIssue(parsed.error));
-  const c = parsed.data;
+  if (!parsed.success) return invalid(firstIssue(parsed.error));
 
-  const { data, error } =
-    c.op === "add"
-      ? await supabase.rpc("add_stop", {
-          p_trip_id: tripId,
-          p_version: c.version,
-          p_position: c.position,
-          p_stop: c.stop,
-        })
-      : c.op === "update"
-        ? await supabase.rpc("update_stop", {
-            p_stop_id: c.stop_id,
-            p_version: c.version,
-            p_stop: c.stop,
-          })
-        : c.op === "remove"
-          ? await supabase.rpc("remove_stop", {
-              p_stop_id: c.stop_id,
-              p_version: c.version,
-            })
-          : c.op === "move"
-            ? await supabase.rpc("move_stop", {
-                p_stop_id: c.stop_id,
-                p_version: c.version,
-                p_position: c.position,
-              })
-            : await supabase.rpc("update_segment", {
-                p_segment_id: c.segment_id,
-                p_version: c.version,
-                p_mode: c.mode,
-                p_notes: c.notes,
-              });
+  const { data, error } = await applyChange(supabase, tripId, parsed.data);
   if (error) return dbError(error);
   return Response.json({ version: data });
+}
+
+/** One database function per kind of change; each checks the route version. */
+function applyChange(
+  supabase: SupabaseClient,
+  tripId: string,
+  c: z.output<typeof itineraryChangeSchema>,
+) {
+  switch (c.op) {
+    case "add":
+      return supabase.rpc("add_stop", {
+        p_trip_id: tripId,
+        p_version: c.version,
+        p_position: c.position,
+        p_stop: c.stop,
+      });
+    case "update":
+      return supabase.rpc("update_stop", {
+        p_stop_id: c.stop_id,
+        p_version: c.version,
+        p_stop: c.stop,
+      });
+    case "remove":
+      return supabase.rpc("remove_stop", {
+        p_stop_id: c.stop_id,
+        p_version: c.version,
+      });
+    case "move":
+      return supabase.rpc("move_stop", {
+        p_stop_id: c.stop_id,
+        p_version: c.version,
+        p_position: c.position,
+      });
+    case "segment":
+      return supabase.rpc("update_segment", {
+        p_segment_id: c.segment_id,
+        p_version: c.version,
+        p_mode: c.mode,
+        p_notes: c.notes,
+      });
+  }
 }

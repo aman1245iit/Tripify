@@ -1,5 +1,11 @@
-import { apiError, dbError, readJson, requireUserId } from "@/lib/api";
-import { createClient } from "@/lib/supabase/server";
+import {
+  dbError,
+  invalid,
+  noContent,
+  notFound,
+  readJson,
+  signedInClient,
+} from "@/lib/api";
 import { firstIssue, tripSchema, uuidSchema } from "@/lib/validation/trip";
 
 /** Update trip details. Admin only (enforced in update_trip). */
@@ -8,15 +14,12 @@ export async function PATCH(
   ctx: RouteContext<"/api/v1/trips/[tripId]">,
 ) {
   const { tripId } = await ctx.params;
-  if (!uuidSchema.safeParse(tripId).success)
-    return apiError(404, "not_found", "Trip not found.");
-  const supabase = await createClient();
-  if (!(await requireUserId(supabase)))
-    return apiError(401, "unauthenticated", "Please log in again.");
+  if (!uuidSchema.safeParse(tripId).success) return notFound("Trip not found.");
+  const supabase = await signedInClient();
+  if (supabase instanceof Response) return supabase;
 
   const parsed = tripSchema.safeParse(await readJson(request));
-  if (!parsed.success)
-    return apiError(422, "validation_failed", firstIssue(parsed.error));
+  if (!parsed.success) return invalid(firstIssue(parsed.error));
   const t = parsed.data;
 
   const { error } = await supabase.rpc("update_trip", {
@@ -28,6 +31,5 @@ export async function PATCH(
     p_end_date: t.end_date,
     p_base_currency: t.base_currency,
   });
-  if (error) return dbError(error);
-  return new Response(null, { status: 204 });
+  return error ? dbError(error) : noContent();
 }

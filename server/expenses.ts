@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { io } from "next/cache";
-import { apiError } from "@/lib/api";
+import { apiError, invalid, notFound } from "@/lib/api";
 import {
   buildExpensePayload,
   type ExpensePayload,
@@ -145,14 +145,12 @@ export async function prepareExpense(
     .select("base_currency")
     .eq("id", tripId)
     .maybeSingle();
-  if (!trip) return apiError(404, "not_found", "Trip not found.");
+  if (!trip) return notFound("Trip not found.");
   const periods = await readPeriods(supabase, tripId);
   if (!periods)
     return apiError(500, "internal", "Something went wrong. Please try again.");
   const r = buildExpensePayload(input, trip.base_currency, periods);
-  return r.ok
-    ? { payload: r.payload }
-    : apiError(422, "validation_failed", r.message);
+  return r.ok ? { payload: r.payload } : invalid(r.message);
 }
 
 /** Everyone who has ever been in the trip (names) plus periods for eligibility checks. */

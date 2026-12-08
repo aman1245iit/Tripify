@@ -83,8 +83,9 @@ export function RouteMap({
         setDays(stopsByDay(list, (iso) => toLocalInput(iso).slice(0, 10)));
 
         const points = found.flatMap((f, i) => (f ? [{ ...f, n: i + 1 }] : []));
-        if (!points.length) return;
-        lastStop.current = [points.at(-1)!.lng, points.at(-1)!.lat];
+        const last = points.at(-1);
+        if (!last) return;
+        lastStop.current = [last.lng, last.lat];
         const { Map, Marker, LngLatBounds } = await import("mapbox-gl/esm");
         if (cancelled || !box.current) return;
         const m = new Map({
@@ -245,6 +246,7 @@ export function RouteMap({
       {legs.some((l) => l.kind === "road") && (
         <ul className="space-y-1 text-sm text-text">
           {legs
+            // Road legs always carry minutes (lib/mapbox.ts buildLegs).
             .filter((l) => l.kind === "road")
             .map((l) => (
               <li key={`${l.from}-${l.to}`}>

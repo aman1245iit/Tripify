@@ -1,6 +1,11 @@
-import { apiError, dbError, readJson, requireUserId } from "@/lib/api";
+import {
+  dbError,
+  invalid,
+  notFound,
+  readJson,
+  signedInClient,
+} from "@/lib/api";
 import { toMinor } from "@/lib/finance/money";
-import { createClient } from "@/lib/supabase/server";
 import { transferSchema } from "@/lib/validation/transfer";
 import { firstIssue, uuidSchema } from "@/lib/validation/trip";
 
@@ -10,15 +15,12 @@ export async function POST(
   ctx: RouteContext<"/api/v1/trips/[tripId]/transfers">,
 ) {
   const { tripId } = await ctx.params;
-  if (!uuidSchema.safeParse(tripId).success)
-    return apiError(404, "not_found", "Trip not found.");
-  const supabase = await createClient();
-  if (!(await requireUserId(supabase)))
-    return apiError(401, "unauthenticated", "Please log in again.");
+  if (!uuidSchema.safeParse(tripId).success) return notFound("Trip not found.");
+  const supabase = await signedInClient();
+  if (supabase instanceof Response) return supabase;
 
   const parsed = transferSchema.safeParse(await readJson(request));
-  if (!parsed.success)
-    return apiError(422, "validation_failed", firstIssue(parsed.error));
+  if (!parsed.success) return invalid(firstIssue(parsed.error));
   const t = parsed.data;
 
   const { data: trip } = await supabase
@@ -26,19 +28,16 @@ export async function POST(
     .select("base_currency")
     .eq("id", tripId)
     .maybeSingle();
-  if (!trip) return apiError(404, "not_found", "Trip not found.");
+  if (!trip) return notFound("Trip not found.");
   let amount: number;
   try {
     amount = toMinor(t.amount, trip.base_currency);
   } catch {
-    return apiError(
-      422,
-      "validation_failed",
+    return invalid(
       `Check the amount's decimal places for ${trip.base_currency}.`,
     );
   }
-  if (amount <= 0)
-    return apiError(422, "validation_failed", "Enter an amount above zero.");
+  if (amount <= 0) return invalid("Enter an amount above zero.");
 
   const { data, error } = await supabase.rpc("record_transfer", {
     p_trip_id: tripId,

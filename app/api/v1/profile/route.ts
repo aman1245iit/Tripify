@@ -1,19 +1,25 @@
-import { apiError, readJson } from "@/lib/api";
+import {
+  apiError,
+  invalid,
+  noContent,
+  readJson,
+  requireUserId,
+  unauthenticated,
+} from "@/lib/api";
 import { createClient } from "@/lib/supabase/server";
 import { parseProfilePatch } from "@/lib/validation/profile";
 
 /** Update the signed-in user's own name and display preferences. Identity comes from the verified session, never the body. */
 export async function PATCH(request: Request) {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  const userId = auth?.claims.sub;
-  if (!userId) return apiError(401, "unauthenticated", "Please log in again.");
+  const userId = await requireUserId(supabase);
+  if (!userId) return unauthenticated();
 
   const body = await readJson(request);
   if (body === undefined)
     return apiError(400, "invalid_json", "Request body must be valid JSON.");
   const parsed = parseProfilePatch(body);
-  if (!parsed.ok) return apiError(422, "validation_failed", parsed.message);
+  if (!parsed.ok) return invalid(parsed.message);
 
   // User-scoped client: RLS and column grants also restrict this to the caller's own row.
   const { error } = await supabase
@@ -28,5 +34,5 @@ export async function PATCH(request: Request) {
       "Couldn't save your changes. Please try again.",
     );
   }
-  return new Response(null, { status: 204 });
+  return noContent();
 }

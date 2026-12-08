@@ -1,9 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
 
 // Error shape from docs/API.md §15 (PROPOSAL): { error: { code, message } }. Messages are safe to show users.
 export function apiError(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
 }
+
+export const unauthenticated = () =>
+  apiError(401, "unauthenticated", "Please log in again.");
+
+export const notFound = (message = "That item no longer exists.") =>
+  apiError(404, "not_found", message);
+
+export const invalid = (message: string) =>
+  apiError(422, "validation_failed", message);
+
+export const noContent = () => new Response(null, { status: 204 });
 
 export const MAX_JSON_BYTES = 16 * 1024;
 
@@ -88,23 +100,25 @@ const DB_ERRORS: Record<string, [number, string]> = {
   ],
 };
 
+// Postgres check/not-null/too-long/bad-text/bad-datetime errors: the input was wrong, not the server.
+const INVALID_INPUT_CODES = new Set([
+  "23514",
+  "23502",
+  "22001",
+  "22P02",
+  "22007",
+]);
+
 /** Map a Supabase/PostgREST error to a safe API response. Unknown errors are logged without details. */
 export function dbError(error: { code?: string; message?: string }) {
-  const known = error.message ? DB_ERRORS[error.message] : undefined;
-  if (known) return apiError(known[0], error.message!, known[1]);
-  if (
-    error.code === "23514" ||
-    error.code === "23502" ||
-    error.code === "22001" ||
-    error.code === "22P02" ||
-    error.code === "22007"
-  ) {
-    return apiError(
-      422,
-      "validation_failed",
-      "Some details are invalid. Please check and try again.",
-    );
+  const code = error.message ?? "";
+  // Object.hasOwn: a message like "constructor" must not match Object.prototype.
+  if (Object.hasOwn(DB_ERRORS, code)) {
+    const [status, message] = DB_ERRORS[code];
+    return apiError(status, code, message);
   }
+  if (error.code && INVALID_INPUT_CODES.has(error.code))
+    return invalid("Some details are invalid. Please check and try again.");
   console.error("database call failed", { code: error.code });
   return apiError(500, "internal", "Something went wrong. Please try again.");
 }
@@ -115,4 +129,13 @@ export async function requireUserId(
 ): Promise<string | null> {
   const { data } = await supabase.auth.getClaims();
   return data?.claims.sub ?? null;
+}
+
+/**
+ * A per-request Supabase client acting as the verified caller (RLS applies), or a 401 response
+ * to return as is. Route handlers call this before touching data.
+ */
+export async function signedInClient(): Promise<SupabaseClient | Response> {
+  const supabase = await createClient();
+  return (await requireUserId(supabase)) ? supabase : unauthenticated();
 }

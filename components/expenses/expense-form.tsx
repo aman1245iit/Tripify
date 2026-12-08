@@ -95,12 +95,14 @@ export function ExpenseForm({
   // The version this form was filled from: a live refresh must not let a stale form overwrite newer edits.
   const [baseVersion] = useState(expense?.version);
   const [shares, setShares] = useState<Record<string, string>>(
-    Object.fromEntries(
-      (expense?.allocations ?? []).map((a) => [
-        a.user_id,
-        toDecimal(a.amount, expense!.currency),
-      ]),
-    ),
+    expense
+      ? Object.fromEntries(
+          expense.allocations.map((a) => [
+            a.user_id,
+            toDecimal(a.amount, expense.currency),
+          ]),
+        )
+      : {},
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

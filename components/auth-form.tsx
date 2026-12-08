@@ -190,6 +190,7 @@ export function AuthForm({
             autoComplete="email"
             required
             maxLength={254}
+            aria-invalid={error ? true : undefined}
             aria-describedby={error ? "auth-error" : undefined}
             className={input}
           />
@@ -210,7 +211,12 @@ export function AuthForm({
               required
               minLength={isLogin ? undefined : 10}
               maxLength={72}
-              aria-describedby={error ? "auth-error" : undefined}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={
+                [isLogin ? "" : "password-hint", error ? "auth-error" : ""]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
               className={`${input} pr-11`}
             />
             <button
@@ -227,6 +233,11 @@ export function AuthForm({
               )}
             </button>
           </div>
+          {!isLogin && (
+            <p id="password-hint" className="text-xs text-ivory/75">
+              At least 10 characters.
+            </p>
+          )}
         </div>
 
         {error && (

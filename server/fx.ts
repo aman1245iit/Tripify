@@ -15,9 +15,9 @@ async function supportedCurrencies(): Promise<string[]> {
   });
   if (!res.ok) throw new Error(`FX provider error ${res.status}`);
   const list = (await res.json()) as { iso_code?: string; type?: string }[];
-  return list
-    .filter((c) => c.type === "currency" && typeof c.iso_code === "string")
-    .map((c) => c.iso_code!);
+  return list.flatMap((c) =>
+    c.type === "currency" && typeof c.iso_code === "string" ? [c.iso_code] : [],
+  );
 }
 
 /**

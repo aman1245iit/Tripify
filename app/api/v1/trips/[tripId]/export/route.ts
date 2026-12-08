@@ -1,4 +1,4 @@
-import { apiError } from "@/lib/api";
+import { apiError, notFound } from "@/lib/api";
 import { toCsv } from "@/lib/csv";
 import { toDecimal } from "@/lib/finance/money";
 import { createClient } from "@/lib/supabase/server";
@@ -19,7 +19,7 @@ export async function GET(
 ) {
   const { tripId } = await ctx.params;
   const access = await getTripAccess(tripId);
-  if (!access) return apiError(404, "not_found", "Trip not found.");
+  if (!access) return notFound("Trip not found.");
   const { trip } = access;
 
   const supabase = await createClient();
@@ -66,9 +66,10 @@ export async function GET(
       e.fx_rate ? trimRate(e.fx_rate) : "",
       toDecimal(e.base_amount, base),
       e.split_method,
-      ...members.map((m) =>
-        share.has(m.id) ? toDecimal(share.get(m.id)!, base) : "",
-      ),
+      ...members.map((m) => {
+        const amount = share.get(m.id);
+        return amount === undefined ? "" : toDecimal(amount, base);
+      }),
     ];
   });
   const header = [

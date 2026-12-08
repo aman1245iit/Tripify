@@ -1,4 +1,4 @@
-import { apiError, dbError, readJson } from "@/lib/api";
+import { apiError, dbError, invalid, notFound, readJson } from "@/lib/api";
 import { assistantToday, spendingSummary } from "@/lib/assistant-context";
 import { tripPhase } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +24,7 @@ export async function POST(
 ) {
   const { tripId } = await ctx.params;
   const access = await getTripAccess(tripId);
-  if (!access) return apiError(404, "not_found", "Trip not found.");
+  if (!access) return notFound("Trip not found.");
   if (!access.isActiveMember)
     return apiError(
       409,
@@ -37,8 +37,7 @@ export async function POST(
   const body = suggestionsRequestSchema.safeParse(
     (await readJson(request)) ?? {},
   );
-  if (!body.success)
-    return apiError(422, "validation_failed", firstIssue(body.error));
+  if (!body.success) return invalid(firstIssue(body.error));
   const { question, previous = [], history = [] } = body.data;
 
   const supabase = await createClient();

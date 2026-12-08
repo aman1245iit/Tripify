@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { addDraftStops } from "../../lib/draft-stops";
+import { describe, expect, it, vi } from "vitest";
+import {
+  addDraftStops,
+  DRAFT_EVENT,
+  latestDraft,
+  publishDraft,
+} from "../../lib/draft-stops";
 import type { ItineraryChange } from "../../lib/validation/itinerary";
 import { suggestionsSchema } from "../../lib/validation/suggestions";
 
@@ -67,5 +72,20 @@ describe("draft in AI output (untrusted)", () => {
     expect(
       suggestionsSchema.parse({ draft: Array(7).fill({ name: "X" }) }).draft,
     ).toHaveLength(6);
+  });
+});
+
+describe("publishDraft", () => {
+  it("announces the draft and remembers it for a map that mounts later", () => {
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    const seen: unknown[] = [];
+    target.addEventListener(DRAFT_EVENT, (e) =>
+      seen.push((e as CustomEvent).detail),
+    );
+    publishDraft(["Pushkar", "Bundi"]);
+    vi.unstubAllGlobals();
+    expect(seen).toEqual([["Pushkar", "Bundi"]]);
+    expect(latestDraft()).toEqual(["Pushkar", "Bundi"]);
   });
 });

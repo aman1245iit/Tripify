@@ -1,4 +1,4 @@
-import { apiError, dbError } from "@/lib/api";
+import { apiError, dbError, invalid, notFound } from "@/lib/api";
 import { bodyTooLarge, readReceipt } from "@/lib/receipt-file";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -15,7 +15,7 @@ export async function POST(
 ) {
   const { tripId } = await ctx.params;
   const access = await getTripAccess(tripId);
-  if (!access) return apiError(404, "not_found", "Trip not found.");
+  if (!access) return notFound("Trip not found.");
   if (!access.canChange)
     return apiError(409, "not_member", "You can't add expenses to this trip.");
   if (!aiEnabled())
@@ -28,10 +28,9 @@ export async function POST(
       "The photo must be 5 MB or smaller.",
     );
   const form = await request.formData().catch(() => null);
-  if (!form)
-    return apiError(422, "validation_failed", "Choose a photo of the receipt.");
+  if (!form) return invalid("Choose a photo of the receipt.");
   const file = await readReceipt(form);
-  if (!file.ok) return apiError(422, "validation_failed", file.message);
+  if (!file.ok) return invalid(file.message);
 
   const supabase = await createClient();
   const { data: allowed, error } = await supabase.rpc("consume_ai_quota", {
