@@ -157,9 +157,11 @@ test("the dashboard has the same globe, and a picked place plans a trip", async 
   await expect(page).not.toHaveURL(/\/signup/);
 
   await page.goto("/");
+  // On the dashboard the heading is already on screen while the globe box below it is not, so
+  // scroll the whole section into view, as a visitor would (the globe loads once it is visible).
   await page
-    .getByRole("heading", { name: "Explore the world" })
-    .scrollIntoViewIfNeeded();
+    .getByRole("region", { name: "Explore the world" })
+    .evaluate((el) => el.scrollIntoView({ block: "end" }));
   await expect(canvas(page)).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".mapboxgl-marker")).toHaveCount(0);
   await canvas(page).click();
