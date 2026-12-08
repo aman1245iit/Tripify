@@ -51,7 +51,7 @@ export function SampleTrip() {
 
   return (
     <section aria-labelledby="sample-trip">
-      <details className={`group ${card}`}>
+      <details className={`group/sample ${card}`}>
         <summary
           className={`flex cursor-pointer list-none items-center gap-3 rounded-md ${focusRing}`}
         >
@@ -67,7 +67,7 @@ export function SampleTrip() {
           </div>
           <ChevronDown
             aria-hidden
-            className="size-5 shrink-0 text-text-secondary transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            className="size-5 shrink-0 text-text-secondary transition-transform group-open/sample:rotate-180 motion-reduce:transition-none"
           />
         </summary>
 
