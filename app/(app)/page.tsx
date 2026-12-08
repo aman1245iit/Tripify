@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Compass } from "lucide-react";
 import { GlobeSection } from "@/components/experience/globe-section";
 import { ThemeBackdrop } from "@/components/theme-backdrop";
+import { SampleTrip } from "@/components/trips/sample-trip";
 import { TripList } from "@/components/trips/trip-list";
 import { focusRing } from "@/components/ui/styles";
 import { getProfile } from "@/server/profile";
@@ -33,6 +34,7 @@ export default function DashboardPage() {
           <TripList />
         </Suspense>
       </section>
+      <SampleTrip />
       <GlobeSection
         token={process.env.NEXT_PUBLIC_MAPBOX_TOKEN || process.env.MAPBOX_TOKEN}
         listHref="/discover"
