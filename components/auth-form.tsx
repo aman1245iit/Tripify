@@ -54,7 +54,7 @@ export function AuthForm({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(
     callbackError === "demo"
-      ? "The demo is busy right now. Please try again in a few minutes, or sign up."
+      ? "Guest access is busy right now. Please try again in a few minutes, or sign up."
       : callbackError
         ? "Sign-in failed or the link expired. Please try again."
         : null,
@@ -138,6 +138,21 @@ export function AuthForm({
   const isLogin = mode === "login";
   return (
     <div className="space-y-5">
+      {next.startsWith("/join/") && (
+        // Invite links: a judge or friend can join without making an account (DECISIONS "Join as guest").
+        <form action="/auth/demo" method="post" className="space-y-2">
+          <input type="hidden" name="next" value={next} />
+          <button
+            type="submit"
+            className={`${button} bg-ivory text-night hover:bg-white`}
+          >
+            Join as a guest, no account needed
+          </button>
+          <p className="text-center text-xs text-ivory/70">
+            Or sign in below to keep the trip in your own account.
+          </p>
+        </form>
+      )}
       <GoogleSignIn
         clientId={googleClientId}
         label={isLogin ? "signin_with" : "signup_with"}
